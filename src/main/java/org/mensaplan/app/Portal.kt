@@ -42,7 +42,9 @@ data class Week(val start: String, val meals: List<Meal>, val balance: String? =
 fun Week.action(target: Meal, now: LocalDate = today()): String? {
     val rows = day(target.date)
     if (target !in rows || LocalDate.parse(target.date) < now ||
-        rows.any { !it.open || it.placeholder || it.delivered } || rows.count { it.booked } > 1 ||
+        !target.open || target.placeholder || rows.count { it.booked } > 1 ||
+        // Only ignore unrelated unavailable lines when their quantity confirms no order.
+        rows.any { it.delivered || ((!it.open || it.placeholder) && (it.booked || it.quantity != 0)) } ||
         rows.count { it.title == target.title } != 1) return null
     return when {
         target.booked -> "Stornieren"
@@ -154,7 +156,8 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
         val rows = after.day(date)
         val verified = rows.size == fresh.day(date).size && fresh.day(date).zip(rows).all { (old, new) ->
             val selected = !target.booked && old.line == target.line
-            old.copy(booked = selected, quantity = if (selected) 1 else 0, price = new.price) == new
+            if (old.line != target.line && !old.booked) old.copy(price = new.price) == new
+            else old.copy(booked = selected, quantity = if (selected) 1 else 0, price = new.price) == new
         }
         return Outcome(after, if (verified) ChangeStatus.VERIFIED else ChangeStatus.UNKNOWN)
     }

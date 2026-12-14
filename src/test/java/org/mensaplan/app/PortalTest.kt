@@ -121,9 +121,42 @@ class PortalTest {
         val w = plan(1)
         val first = w.meals.first()
         assertNull(w.action(first, start.plusDays(1)))
-        assertNull(w.copy(meals = listOf(first, w.meals.last().copy(open = false))).action(first))
+        assertNull(w.copy(meals = listOf(first, w.meals.last().copy(open = false, quantity = null))).action(first))
         assertNull(w.copy(meals = listOf(first, w.meals.last().copy(title = first.title))).action(first))
         assertEquals("12,50 €", w.balance)
+    }
+
+    @Test fun tuesdayWithUnavailableThirdLine() {
+        val tuesday = start.plusDays(1)
+        fun response(selected: Int) = body(selected).replace(start.toString(), tuesday.toString())
+            .removeSuffix("]}") + """,{"serviceDay":"$tuesday","menuLine":"MENU_3",
+                "menuLineDesignation":"Salat & Bowl","orderPlaced":false,"quantity":0,
+                "disableOrdering":true,"disableRemoval":true,"mealType":"LUNCH"}]}"""
+        for ((before, after, label) in listOf(
+            Triple(0, 1, "Bestellen"), Triple(2, 1, "Umbuchen"), Triple(1, 0, "Stornieren")
+        )) server { mock, client ->
+            val shown = parseWeek(Json.parseToJsonElement(response(before)).jsonObject, start)
+            val target = shown.meals.first()
+            assertEquals(label, shown.action(target))
+            assertNull(shown.action(shown.meals.last()))
+            mock.enqueue(MockResponse().setBody(response(before)))
+            mock.enqueue(MockResponse())
+            mock.enqueue(MockResponse().setBody(response(after)))
+            assertEquals(ChangeStatus.VERIFIED, client.change(shown, target).status)
+            mock.takeRequest()
+            val operation = if (after == 0) "cancel_order" else "place_order"
+            assertEquals("/$operation/$tuesday/MENU_1", mock.takeRequest().path)
+        }
+    }
+
+    @Test fun unavailableBookedOrDeliveredLineStillBlocksChanges() {
+        val week = plan(0)
+        val target = week.meals.first()
+        val locked = week.meals.last().copy(open = false)
+        for (row in listOf(locked.copy(booked = true), locked.copy(quantity = 1),
+            locked.copy(reason = "Bestellung geliefert"))) {
+            assertNull(week.copy(meals = listOf(target, row)).action(target))
+        }
     }
 
     @Test fun resumeImport() = kotlinx.coroutines.runBlocking {

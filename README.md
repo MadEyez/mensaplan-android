@@ -10,9 +10,17 @@ Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die beiden Beispielwochen 
 
 ## Anleitung
 
-Beim ersten Öffnen erklären schwebende Hinweise die markierten Bedienelemente. Mit **Weiter** und **Zurück** wechselst du den Schritt. **Schließen** beendet die Tour. Du findest **Anleitung** auf der Anmeldeseite und ganz unten im Wochenplan. Je nach Konto und verfügbaren Gerichten siehst du unterschiedliche Hinweise.
+Beim ersten Öffnen erklären schwebende Hinweise die markierten Bedienelemente. Mit **Weiter** und **Zurück** wechselst du den Schritt. **Schließen** beendet die Tour. Du findest **Anleitung** unter **Konto**, auf der Anmeldeseite und unten in der Offline-Demo. Je nach Konto und verfügbaren Gerichten siehst du unterschiedliche Hinweise.
 
-Unter **Konto → Erscheinungsbild** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät und ist auch unten im Wochenplan und auf der Anmeldeseite erreichbar.
+Unter **Konto → Erscheinungsbild** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät und ist auch unten in der Offline-Demo und auf der Anmeldeseite erreichbar.
+
+## Schülermodus
+
+Wähle im Wochenplan **Konto → Schülermodus einrichten**. Gib beim ersten Aktivieren fünf Ziffern ein und wiederhole sie. Ein Schloss neben **Konto** zeigt den aktiven Modus an. Zum Öffnen des Kontomenüs über den Namen oder **Konto** brauchst du die PIN. Im geöffneten Kontomenü kannst du den Schülermodus ohne zweite PIN-Eingabe deaktivieren. Sobald du das Menü schließt, ist es wieder geschützt, falls der Modus aktiv bleibt. Der Modus gilt für alle Konten auf diesem Gerät und bleibt nach einem Neustart aktiv.
+
+Speiseplan und bestehende Bestellungen bleiben sichtbar. Gespeicherte Wochen erreichst du durch Wischen. Die Archivübersicht liegt im PIN-geschützten Kontomenü. Du kannst filtern, blättern, Favoriten bewerten und Symbole ändern. Bestellen, Umbuchen und Stornieren sind gesperrt. Guthaben, Preise und freie Portalhinweise bleiben ausgeblendet, da diese Beträge enthalten können.
+
+Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Löschen der Android-App-Daten entfernt auch die PIN, alle lokalen Pläne und gespeicherten Anmeldungen.
 
 ## Ansichten aus der Offline-Demo
 
@@ -28,7 +36,7 @@ Unter **Konto → Erscheinungsbild** wählst du **Systemstandard**, **Hell** ode
 - **Gerichte erkennen.** Tippe auf das Herz für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Tippe auf das kleine Kennzeichen am Bild, um seine Bedeutung zu lesen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
 - **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei einem unklaren Ergebnis zuerst im Portal nachsehen.
 - **Konten wechseln.** Tippe auf den Namen neben „Mensaplan“ oder auf „Konto“. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
-- **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.
+- **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Konto → Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.
 - **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto.
 
 ## Grenzen

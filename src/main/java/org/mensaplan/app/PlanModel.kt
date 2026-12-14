@@ -58,6 +58,45 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     val users get() = sessions.users
     private val portal get() = sessions.client(user)
     private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val pins = LoginVault(app, "student-pin-v1")
+    internal var student by mutableStateOf(settings.getBoolean("student", false))
+        private set
+    internal val hasPin get() = student || pins.contains("student")
+
+    internal fun verifyStudentPin(pin: String, confirmation: String, accountAccess: Boolean, done: (String?) -> Unit) = runTask {
+        val configured = accountAccess || hasPin
+        if (student != accountAccess) return@runTask done("Bitte das Kontomenü erneut öffnen.")
+        val error = withContext(Dispatchers.IO) {
+            val stored = if (configured) pins.password("student") else null
+            checkPin(pin, confirmation, configured, stored)?.let { return@withContext it }
+            if (accountAccess) return@withContext null
+            try {
+                if (!configured) pins.save("student", pin)
+                check(settings.edit().putBoolean("student", true).commit())
+                null
+            } catch (_: Exception) {
+                "Schülermodus konnte nicht gespeichert werden."
+            }
+        }
+        if (error == null && !accountAccess) {
+            confirm = null
+            icons = null
+            student = true
+        }
+        done(error)
+    }
+
+    // The account sheet is only composed after PIN verification while student mode is on.
+    internal fun disableStudentMode(close: () -> Unit) = runTask {
+        if (!student) return@runTask
+        if (withContext(Dispatchers.IO) { settings.edit().putBoolean("student", false).commit() }) {
+            student = false
+            close()
+        } else {
+            notice = "Schülermodus konnte nicht deaktiviert werden."
+        }
+    }
+
     internal var appearance by mutableStateOf(Appearance.entries.firstOrNull {
         it.name == settings.getString("appearance", null)
     } ?: Appearance.SYSTEM)
@@ -135,6 +174,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         return store().getString(key, "").orEmpty()
     }
     fun put(key: String, value: String) {
+        if (student && key != "alias" && !studentPreferenceAllowed(key)) return
         store().edit { putString(key, value) }
         revision++
     }
@@ -203,7 +243,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         online = true
         loginScreen = false
         week = cached(initialWeek(today())) ?: dates().lastOrNull()?.let { cached(it) }
-        setup = preference("configured").isEmpty()
+        setup = !student && preference("configured").isEmpty()
         fetch(initialWeek(today()))
     }
     fun demoMode() {
@@ -286,7 +326,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         val target = confirm ?: return
         confirm = null
         val shown = week ?: return
-        if (!live || !online || busy || shown.action(target) == null) return
+        if (student || !live || !online || busy || shown.action(target) == null) return
         live = false
         runTask {
             val result = try {

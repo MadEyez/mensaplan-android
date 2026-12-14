@@ -14,7 +14,9 @@ Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeiche
 
 Die Designauswahl und der Status der Anleitung werden lokal und unabhängig vom Konto gespeichert.
 
-Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
+Die PIN für den Schülermodus wird separat mit AES-GCM und einem Schlüssel im Android Keystore verschlüsselt. PIN und Modus bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Der Modus blendet Finanzangaben aus, sie bleiben im lokalen Wochenplan gespeichert.
+
+Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und bei ausgeschaltetem Schülermodus verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
 
 ## Löschen
 

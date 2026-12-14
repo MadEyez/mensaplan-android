@@ -1,0 +1,5 @@
+• Student mode protects orders with a five-digit PIN and hides balances and prices. You can still edit favourites and icons.
+• Enter the PIN once to open the account menu and turn off student mode there.
+• Find the archive, guide and appearance settings under “Konto”.
+• Unavailable menu options with no orders no longer block other eligible meals, including on Tuesdays.
+• Your balance stays visible next to “Konto” as you scroll.

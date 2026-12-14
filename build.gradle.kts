@@ -30,9 +30,9 @@ android {
         applicationId = "org.mensaplan.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
+        versionCode = 17
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionName = "1.0.4"
+        versionName = "1.0.5"
     }
     buildFeatures {
         compose = true
@@ -55,21 +55,24 @@ dependencies {
 
 val appCode = requireNotNull(android.defaultConfig.versionCode)
 val appVersion = requireNotNull(android.defaultConfig.versionName)
-val metadataDir = layout.projectDirectory.dir("fastlane/metadata/android/de-DE")
+val metadataRoot = layout.projectDirectory.dir("fastlane/metadata/android")
 
 val checkFdroidMetadata by tasks.registering {
     group = "verification"
     doLast {
-        for (name in listOf("title", "short_description", "full_description", "changelogs/$appCode")) {
-            val file = metadataDir.file("$name.txt").asFile
-            check(file.isFile && file.readText().isNotBlank()) { "Fehlender Text in $file" }
+        for (locale in listOf("de-DE", "en-US")) {
+            val metadataDir = metadataRoot.dir(locale)
+            for (name in listOf("title", "short_description", "full_description", "changelogs/$appCode")) {
+                val file = metadataDir.file("$name.txt").asFile
+                check(file.isFile && file.readText().isNotBlank()) { "Fehlender Text in $file" }
+            }
+            check(metadataDir.file("short_description.txt").asFile.readText().trim().length <= 80)
+            check(metadataDir.file("changelogs/$appCode.txt").asFile.readText().trim().length <= 500)
+            check(metadataDir.file("full_description.txt").asFile.readText().trim().length <= 4000)
+            check(metadataDir.file("title.txt").asFile.readText().trim() == "Mensaplan")
+            check(metadataDir.file("images/icon.png").asFile.isFile)
+            check(metadataDir.dir("images/phoneScreenshots").asFile.listFiles().orEmpty().count { it.extension == "png" } >= 2)
         }
-        check(metadataDir.file("short_description.txt").asFile.readText().trim().length <= 80)
-        check(metadataDir.file("changelogs/$appCode.txt").asFile.readText().trim().length <= 500)
-        check(metadataDir.file("full_description.txt").asFile.readText().trim().length <= 4000)
-        check(metadataDir.file("title.txt").asFile.readText().trim() == "Mensaplan")
-        check(metadataDir.file("images/icon.png").asFile.isFile)
-        check(metadataDir.dir("images/phoneScreenshots").asFile.listFiles().orEmpty().count { it.extension == "png" } >= 2)
         println("F-Droid-Texte für $appVersion ($appCode) vorhanden")
     }
 }

@@ -23,8 +23,9 @@ internal enum class Tip(val title: String, val body: String) {
     Login("Dein Zugang", "Gib hier deinen meinIBS-Benutzernamen und darunter dein Passwort ein."),
     Keep("Angemeldet bleiben", "Auf deinem eigenen Gerät kannst du die Zugangsdaten verschlüsselt speichern."),
     Demo("Erst ausprobieren", "In der Offline-Demo kannst du ohne Anmeldung durch zwei Wochen blättern und Gerichte bewerten."),
-    Account("Dein Konto", "Hier siehst du, für wen der Plan gilt. Tippe auf den Namen, um das Konto zu wechseln."),
-    Archive("Frühere Wochen", "Im Archiv kannst du vergangene Wochen importieren und offline lesen."),
+    Account("Dein Konto", "Unter „Konto“ findest du das Archiv, den Schülermodus, das Erscheinungsbild und diese Anleitung."),
+    Balance("Dein Guthaben", "Dein Guthaben steht links neben „Konto“ und bleibt beim Scrollen sichtbar. Bei gespeicherten Plänen gilt der Betrag vom letzten Abruf."),
+    Student("Schülermodus", "Unter „Konto“ legst du eine fünfstellige PIN fest. Das Schloss zeigt an, dass Bestellungen gesperrt und Geldbeträge ausgeblendet sind. Favoriten und Symbole kannst du weiter ändern. Zum Ausschalten öffnest du „Konto“ mit der PIN und wählst „Schülermodus deaktivieren“."),
     Week("Wochen wechseln", "Wische nach links für die nächste Woche oder nach rechts für die vorige. Der Plan folgt deinem Finger."),
     Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Dienstag kannst du separat ein- und ausblenden."),
     Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern. Das kleine Kennzeichen verrät zum Beispiel, ob ein Gericht vegetarisch ist."),
@@ -47,7 +48,10 @@ internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
         } else {
             if (!vm.sample) {
                 add(Tip.Account)
-                add(Tip.Archive)
+                if (!vm.student) {
+                    add(Tip.Balance)
+                    add(Tip.Student)
+                }
             }
             add(Tip.Week)
             add(Tip.Filter)

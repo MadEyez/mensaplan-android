@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
                     mutableIntStateOf(if (prefs.getBoolean(section, false)) -1 else 0)
                 }
                 val guide = remember(section, step, model.week, model.live, model.revision, model.busy) {
-                    Tour(step, model) { next ->
+                    Tour(if (model.student) -1 else step, model) { next ->
                         step = next
                         if (next < 0) prefs.edit { putBoolean(section, true) }
                     }
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.primary)
                         if (model.loginScreen) Login(model, guide) else key(model.user) { Plan(model, guide) }
                     }
-                    if (!model.busy && !model.setup) TourOverlay(guide)
+                    if (!model.student && !model.busy && !model.setup) TourOverlay(guide)
                 }
             }
         }
@@ -143,7 +143,7 @@ private fun Login(vm: PlanModel, guide: Tour) {
             enabled = !vm.busy) { Text("Offline-Demo ansehen") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ guide.move(0) }) { Text("Anleitung") }
+            if (!vm.student) TextButton({ guide.move(0) }) { Text("Anleitung") }
             TextButton({ privacy = true }) { Text("Datenschutz") }
             Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -165,26 +165,49 @@ internal fun LocalDate.range() = "KW " + get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) 
 @Composable
 private fun Plan(vm: PlanModel, guide: Tour) {
     var archive by remember { mutableStateOf(false) }
-    var exit by remember { mutableStateOf(false) }
+    var accounts by remember(vm.student) { mutableStateOf(false) }
+    var askPin by remember { mutableStateOf(false) }
+    fun openAccounts() {
+        if (vm.student) askPin = true else accounts = true
+    }
     val week = vm.week
     val booked = vm.preference("booked") == "true"
     val tuesday = vm.preference("tuesday") != "false"
     val dates = remember(vm.revision) { vm.dates() }
     val free = !vm.busy
     val shortName = vm.headerName
+    val showBalance = !vm.sample && !vm.student
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).tip(guide, Tip.Account).heightIn(min = 48.dp)
-            .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { exit = true },
-            verticalAlignment = Alignment.CenterVertically) {
-            Text("Mensaplan · ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-            Text(shortName, Modifier.weight(1f).semantics { contentDescription = vm.accountLabel },
-                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        val accountModifier = Modifier.weight(1f).tip(guide, Tip.Account).heightIn(min = 48.dp)
+            .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { openAccounts() }
+        val accountName = Modifier.semantics { contentDescription = vm.accountLabel }
+        if (showBalance) {
+            Column(accountModifier.padding(end = 8.dp), verticalArrangement = Arrangement.Center) {
+                Text("Mensaplan", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(shortName, accountName, color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            Column(Modifier.padding(end = 8.dp).tip(guide, Tip.Balance), horizontalAlignment = Alignment.End) {
+                Text("Guthaben", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(week?.balance ?: "unbekannt", style = MaterialTheme.typography.titleSmall)
+            }
+        } else {
+            Row(accountModifier, verticalAlignment = Alignment.CenterVertically) {
+                Text("Mensaplan · ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                Text(shortName, accountName.weight(1f), color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
         }
-        if (!vm.sample) TextButton({ archive = true }, Modifier.tip(guide, Tip.Archive), enabled = free,
-            contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Archiv") }
-        TextButton({ if (vm.sample) vm.logout(false) else exit = true }, enabled = free,
+        TextButton({ if (vm.sample) vm.logout(false) else openAccounts() }, Modifier.tip(guide, Tip.Student), enabled = free,
             contentPadding = PaddingValues(horizontal = 4.dp)) {
+            if (vm.student && !vm.sample) {
+                Icon(painterResource(R.drawable.student_lock), "Schülermodus aktiv", Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+            }
             Text(if (vm.sample) "Demo beenden" else "Konto")
         }
     }
@@ -208,10 +231,13 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             verticalAlignment = Alignment.Top, userScrollEnabled = free) { index ->
             val start = pages[index]
             val active = index == center
-            val page = if (active) week else remember(start, vm.revision) { vm.cached(start) }
+            val source = if (active) week else remember(start, vm.revision) { vm.cached(start) }
+            val page = remember(source, vm.student) {
+                if (vm.student) source?.studentView() else source
+            }
             val enabled = active && free && !pager.isScrollInProgress
             val list = rememberLazyListState()
-            val tour = guide.takeIf { active }
+            val tour = guide.takeIf { active && !vm.student }
             val days = page?.meals.orEmpty().groupBy { it.date }.filterKeys {
                 tuesday || LocalDate.parse(it).dayOfWeek != DayOfWeek.TUESDAY
             }
@@ -237,8 +263,6 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Guthaben " + (page?.balance ?: "unbekannt"),
-                                    style = MaterialTheme.typography.titleSmall)
                                 page?.let {
                                     val stamp = Instant.ofEpochMilli(it.stamp).atZone(berlin)
                                         .format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
@@ -283,9 +307,9 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         }
                     }
                 }
-                item {
+                if (vm.sample) item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton({ guide.move(0) }) { Text("Anleitung") }
+                        if (!vm.student) TextButton({ guide.move(0) }) { Text("Anleitung") }
                         AppearanceButton(vm)
                     }
                 }
@@ -303,11 +327,17 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                 }
             }
         }, confirmButton = {
-            TextButton({ archive = false; vm.setup = true }, enabled = vm.online) { Text("Archiv importieren") }
+            if (!vm.student) TextButton({ archive = false; vm.setup = true }, enabled = vm.online) { Text("Archiv importieren") }
         }, dismissButton = { TextButton({ archive = false }) { Text("Schließen") } })
-    if (vm.setup && free && vm.online) Import(vm)
-    if (exit) Accounts(vm) { exit = false }
-    vm.confirm?.let { meal ->
+    if (!vm.student && vm.setup && free && vm.online) Import(vm)
+    if (askPin) StudentPinDialog(vm, accountAccess = true, dismiss = { askPin = false }) {
+        askPin = false
+        accounts = true
+    }
+    if (accounts) Accounts(vm, openArchive = { archive = true }, startGuide = { guide.move(0) }) {
+        accounts = false
+    }
+    if (!vm.student) vm.confirm?.let { meal ->
         val old = week?.day(meal.date)?.firstOrNull { it.booked && it != meal }
         AlertDialog(onDismissRequest = { vm.confirm = null }, containerColor = MaterialTheme.colorScheme.surface,
             title = { Text((week?.action(meal) ?: "Ändern") + "?") },
@@ -367,7 +397,7 @@ private fun Import(vm: PlanModel) {
 @Composable
 private fun Dish(vm: PlanModel, meal: Meal, active: Boolean, tour: Tour?) {
     val rating = vm.preference("rating:" + meal.key)
-    val action = if (active && vm.online && vm.live) vm.week?.action(meal) else null
+    val action = if (!vm.student && active && vm.online && vm.live) vm.week?.action(meal) else null
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.widthIn(min = 56.dp).heightIn(min = 56.dp)) {
             IconButton({ vm.icons = meal }, enabled = !meal.placeholder, modifier = Modifier.tip(tour?.takeIf { it.dish === meal }, Tip.Icon).semantics { contentDescription = "Symbol ändern" }) {

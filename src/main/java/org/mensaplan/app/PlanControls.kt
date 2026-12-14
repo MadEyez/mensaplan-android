@@ -72,7 +72,10 @@ internal fun PlanFilter(label: String, selected: Boolean, toggle: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Accounts(vm: PlanModel, close: () -> Unit) {
+internal fun Accounts(
+    vm: PlanModel, openArchive: () -> Unit, startGuide: () -> Unit, close: () -> Unit
+) {
+    var changeMode by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var alias by remember { mutableStateOf(vm.preference("alias")) }
     var logoutAll by remember { mutableStateOf<Boolean?>(null) }
@@ -110,6 +113,17 @@ internal fun Accounts(vm: PlanModel, close: () -> Unit) {
                 Text("+  Weiteres Konto anmelden")
             }
             HorizontalDivider()
+            TextButton({ close(); openArchive() }) { Text("Archiv") }
+            if (!vm.student) TextButton({ close(); startGuide() }) { Text("Anleitung") }
+            TextButton({
+                if (vm.student) vm.disableStudentMode(close) else changeMode = true
+            }, enabled = !vm.busy) {
+                Text(when {
+                    vm.student -> "Schülermodus deaktivieren"
+                    vm.hasPin -> "Schülermodus aktivieren"
+                    else -> "Schülermodus einrichten"
+                })
+            }
             AppearanceButton(vm)
             TextButton({ editing = !editing }) { Text(if (editing) "Bearbeitung schließen" else "Anzeigenamen ändern") }
             AnimatedVisibility(editing) {
@@ -131,6 +145,7 @@ internal fun Accounts(vm: PlanModel, close: () -> Unit) {
             if (others.isNotEmpty()) TextButton({ logoutAll = true }) { Text("Alle Konten abmelden") }
         }
     }
+    if (changeMode) StudentPinDialog(vm, accountAccess = false, dismiss = { changeMode = false }, success = close)
     logoutAll?.let { all ->
         var erase by remember { mutableStateOf(false) }
         AlertDialog(onDismissRequest = { logoutAll = null },

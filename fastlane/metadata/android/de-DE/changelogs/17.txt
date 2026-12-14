@@ -1,0 +1,5 @@
+• Der Schülermodus schützt Bestellungen mit einer fünfstelligen PIN und blendet Guthaben und Preise aus. Favoriten und Symbole bleiben bearbeitbar.
+• Einmal die PIN unter „Konto“ eingeben, um den Schülermodus dort auszuschalten.
+• Archiv, Anleitung und Erscheinungsbild findest du unter „Konto“.
+• Eine nicht verfügbare, ungebuchte Menülinie blockiert andere offene Gerichte nicht mehr, auch dienstags.
+• Das Guthaben bleibt beim Scrollen neben „Konto“ sichtbar.

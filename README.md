@@ -6,7 +6,7 @@
 
 ## Ausprobieren
 
-Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die Beispielwoche enthält ausschließlich erfundene Gerichte und Buchungen. Du kannst filtern, Herzen vergeben und Symbole ändern. Die Demo kontaktiert kein Portal und kann keine Bestellung auslösen.
+Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die beiden Beispielwochen enthalten ausschließlich erfundene Gerichte und Buchungen. Du kannst zwischen den Wochen wischen, filtern, Herzen vergeben und Symbole ändern. Die Demo kontaktiert kein Portal und kann keine Bestellung auslösen.
 
 ## Im Alltag
 

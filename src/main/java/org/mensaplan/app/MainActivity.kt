@@ -1,6 +1,11 @@
 package org.mensaplan.app
 
 import android.os.Bundle
+import androidx.core.content.edit
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -50,10 +55,17 @@ class MainActivity : ComponentActivity() {
                 tertiary = Color(0xFF086347), outlineVariant = Color(0xFFDCE8F1)
             )) {
                 val prefs = remember { getSharedPreferences("guide", MODE_PRIVATE) }
-                var guide by rememberSaveable { mutableStateOf(!prefs.getBoolean("seen", false)) }
-                if (guide) Guide {
-                    prefs.edit().putBoolean("seen", true).apply()
-                    guide = false
+                val section = when {
+                    model.loginScreen -> "login"
+                    model.sample -> "demo"
+                    else -> "plan"
+                }
+                var step by rememberSaveable(section) {
+                    mutableIntStateOf(if (prefs.getBoolean(section, false)) -1 else 0)
+                }
+                val guide = Tour(step) { next ->
+                    step = next
+                    if (next < 0) prefs.edit { putBoolean(section, true) }
                 }
                 Scaffold { padding ->
                     Column(Modifier.padding(padding).imePadding().fillMaxSize().padding(horizontal = 16.dp)) {
@@ -64,7 +76,7 @@ class MainActivity : ComponentActivity() {
                         }
                         if (model.notice.isNotEmpty()) Text(model.notice, Modifier.padding(vertical = 8.dp),
                             color = MaterialTheme.colorScheme.primary)
-                        if (model.loginScreen) Login(model) { guide = true } else key(model.user) { Plan(model) { guide = true } }
+                        if (model.loginScreen) Login(model, guide) else key(model.user) { Plan(model, guide) }
                     }
                 }
             }
@@ -72,35 +84,37 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@Composable
-private fun Guide(close: () -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text("Mensaplan auf einen Blick") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                GuideTip("Einrichten", "Melde dich mit deinem meinIBS-Konto an oder probiere die Offline-Demo aus. Mit „Angemeldet bleiben“ kannst du den Plan nach einem Neustart direkt öffnen.")
-                GuideTip("Wochen wechseln", "Wische im Plan nach links für die nächste Woche und nach rechts für die vorige. „Heute“ bringt dich zurück. Die Demo zeigt nur eine Beispielwoche.")
-                GuideTip("Essen auswählen", "Prüfe oben den Namen des Kontos. Bestellungen, Umbuchungen und Stornos werden erst nach deiner Bestätigung gesendet.")
-                GuideTip("Symbole und Herzen", "Tippe auf das kleine Kennzeichen für die Bedeutung oder auf das Gerichtssymbol, um es zu ändern. Mit dem Herz wechselst du zwischen Lieblingsgericht, mag ich nicht und neutral.")
-                GuideTip("Konto und Archiv", "Unter „Konto“ wechselst du das Profil. Im „Archiv“ kannst du frühere Wochen importieren und offline lesen. Diese Anleitung findest du unten im Plan.")
-            }
-        }, confirmButton = { TextButton(close) { Text("Verstanden") } })
-}
+private class Tour(val step: Int, val move: (Int) -> Unit)
 
 @Composable
-private fun GuideTip(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-        Text(body)
+private fun TourHint(guide: Tour, number: Int, total: Int, title: String, body: String) {
+    if (guide.step != number - 1) return
+    Surface(Modifier.fillMaxWidth().padding(vertical = 5.dp), shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer) {
+        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)) {
+            Text("$number / $total   $title", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(body, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton({ guide.move(-1) }) { Text("Schließen") }
+                if (number > 1) TextButton({ guide.move(number - 2) }) { Text("Zurück") }
+                TextButton({ guide.move(if (number == total) -1 else number) }) {
+                    Text(if (number == total) "Fertig" else "Weiter")
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun Login(vm: PlanModel, showGuide: () -> Unit) {
+private fun Login(vm: PlanModel, guide: Tour) {
     var privacy by remember { mutableStateOf(false) }
     var user by remember { mutableStateOf("") }
     var keep by remember { mutableStateOf(false) }
     var pass by remember { mutableStateOf("") }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 28.dp),
+    val scroll = rememberScrollState()
+    LaunchedEffect(guide.step) { if (guide.step >= 0) scroll.scrollTo(0) }
+    Column(Modifier.verticalScroll(scroll).padding(vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -113,6 +127,8 @@ private fun Login(vm: PlanModel, showGuide: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        TourHint(guide, 1, 2, "Dein Zugang", "Gib unten deine meinIBS-Daten ein. Mit „Angemeldet bleiben“ speicherst du sie verschlüsselt auf diesem Gerät.")
+        TourHint(guide, 2, 2, "Erst ausprobieren", "Unter den Anmeldefeldern findest du die Offline-Demo. Dort kannst du ohne Konto blättern und Herzen vergeben.")
         Spacer(Modifier.height(8.dp))
         Text("Wochenpläne und Bewertungen bleiben auf diesem Gerät.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -136,7 +152,7 @@ private fun Login(vm: PlanModel, showGuide: () -> Unit) {
             enabled = !vm.busy) { Text("Offline-Demo ansehen") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            TextButton(showGuide) { Text("Anleitung") }
+            TextButton({ guide.move(0) }) { Text("Anleitung") }
             TextButton({ privacy = true }) { Text("Datenschutz") }
             Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -155,7 +171,7 @@ internal fun LocalDate.range() = "KW " + get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) 
     label("dd.MM.") + " – " + plusDays(6).label("dd.MM.yyyy")
 
 @Composable
-private fun Plan(vm: PlanModel, showGuide: () -> Unit) {
+private fun Plan(vm: PlanModel, guide: Tour) {
     var archive by remember { mutableStateOf(false) }
     var exit by remember { mutableStateOf(false) }
     val week = vm.week
@@ -180,73 +196,105 @@ private fun Plan(vm: PlanModel, showGuide: () -> Unit) {
             Text(if (vm.sample) "Demo beenden" else "Konto")
         }
     }
-    AnimatedContent(week, contentKey = { it?.start }, transitionSpec = {
-        val direction = if (targetState?.start.orEmpty() > initialState?.start.orEmpty())
-            AnimatedContentTransitionScope.SlideDirection.Left else AnimatedContentTransitionScope.SlideDirection.Right
-        slideIntoContainer(direction, tween(240)) togetherWith slideOutOfContainer(direction, tween(240))
-    }, label = "Wochenplan") { page ->
-        val start = page?.let { LocalDate.parse(it.start) } ?: initialWeek(today())
-        val days = page?.meals.orEmpty().groupBy { it.date }.filterKeys {
-            tuesday || LocalDate.parse(it).dayOfWeek != DayOfWeek.TUESDAY
+    if (!vm.sample) TourHint(guide, 1, 4, "Dein Konto", "Oben siehst du, für wen der Plan gilt. Unter „Konto“ wechselst du das Profil. Im „Archiv“ kannst du frühere Wochen importieren.")
+    val selected = week?.let { LocalDate.parse(it.start) } ?: initialWeek(today())
+    val adjacent = weekLinks(selected, vm.online, dates)
+    val pages = listOfNotNull(adjacent.previous, selected, adjacent.next)
+    val center = pages.indexOf(selected)
+    key(selected, adjacent) {
+        val pager = rememberPagerState(initialPage = center) { pages.size }
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(pager) {
+            snapshotFlow { pager.settledPage }.collect { index ->
+                if (index != center) {
+                    vm.load(pages[index])
+                    snapshotFlow { vm.busy }.first { !it }
+                    if (vm.week?.start != pages[index].toString()) pager.animateScrollToPage(center)
+                }
+            }
         }
-        val links = weekLinks(start, vm.online, dates)
-        LazyColumn(modifier = Modifier.weekSwipe(links, free && !vm.sample, vm::load), verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(vertical = 10.dp)) {
-            item {
-                if (vm.sample) {
-                    Text(start.range(), style = MaterialTheme.typography.titleMedium)
-                } else {
-                    WeekBar(start, links, free, vm::load)
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Guthaben " + (page?.balance ?: "unbekannt"),
-                                style = MaterialTheme.typography.titleSmall)
-                            page?.let {
-                                val stamp = Instant.ofEpochMilli(it.stamp).atZone(berlin)
-                                    .format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
-                                Text((if (vm.live) "Stand " else "Gespeichert ") + stamp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall)
+        HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 12.dp,
+            verticalAlignment = Alignment.Top, userScrollEnabled = free) { index ->
+            val start = pages[index]
+            val active = index == center
+            val page = if (active) week else remember(start, vm.revision) { vm.cached(start) }
+            val enabled = active && free && !pager.isScrollInProgress
+            val offset = if (vm.sample) 0 else 1
+            val total = if (vm.sample) 2 else 4
+            val list = rememberLazyListState()
+            LaunchedEffect(guide.step) {
+                if (active && guide.step >= 0) list.scrollToItem(0)
+            }
+            val days = page?.meals.orEmpty().groupBy { it.date }.filterKeys {
+                tuesday || LocalDate.parse(it).dayOfWeek != DayOfWeek.TUESDAY
+            }
+            val links = weekLinks(start, vm.online, dates)
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(vertical = 10.dp)) {
+                item {
+                    if (vm.sample) {
+                        Text(start.range(), style = MaterialTheme.typography.titleMedium)
+                    } else {
+                        WeekBar(start, links, enabled) { target ->
+                            scope.launch { pager.animateScrollToPage(pages.indexOf(target)) }
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Guthaben " + (page?.balance ?: "unbekannt"),
+                                    style = MaterialTheme.typography.titleSmall)
+                                page?.let {
+                                    val stamp = Instant.ofEpochMilli(it.stamp).atZone(berlin)
+                                        .format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
+                                    Text((if (active && vm.live) "Stand " else "Gespeichert ") + stamp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            TextButton({ vm.load(monday(today())) }, enabled = enabled) { Text("Heute") }
+                            TextButton({ if (vm.online) vm.load(start) else vm.loginScreen = true }, enabled = enabled) {
+                                Text(if (vm.online) "Aktualisieren" else "Anmelden")
                             }
                         }
-                        TextButton({ vm.load(monday(today())) }, enabled = free) { Text("Heute") }
-                        TextButton({ if (vm.online) vm.load(start) else vm.loginScreen = true }, enabled = free) {
-                            Text(if (vm.online) "Aktualisieren" else "Anmelden")
+                    }
+                    TourHint(guide, offset + 1, total, "Wochen wechseln",
+                        if (vm.sample) "Wische nach links zur zweiten Woche und nach rechts zurück. Der Plan folgt deinem Finger."
+                        else "Wische nach links für die nächste Woche oder nach rechts für die vorige. Offline blätterst du durch gespeicherte Wochen.")
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PlanFilter("Nur gebucht", booked) { vm.put("booked", (!booked).toString()) }
+                        PlanFilter("Dienstag anzeigen", tuesday) { vm.put("tuesday", (!tuesday).toString()) }
+                    }
+                    TourHint(guide, offset + 2, total, "Symbole und Herzen", "Tippe unten auf ein Gerichtssymbol, um es zu ändern. Tippe auf das kleine Kennzeichen für seine Bedeutung. Mit dem Herz bewertest du das Gericht.")
+                    if (!vm.sample) TourHint(guide, 4, total, "Bestellen und stornieren", "Bei offenen Gerichten findest du die Aktion neben dem Buchungsstatus. Prüfe Konto und Datum im Dialog. Erst die Bestätigung sendet die Änderung.")
+                }
+                if (!active && page == null) item { Text("Woche wird beim Wechsel geladen …") }
+                if (days.isEmpty() && page != null && free) item { Text("Keine Menüs sichtbar. Filter oder Woche prüfen.") }
+                items(days.keys.toList(), key = { it }) { date ->
+                    val day = LocalDate.parse(date)
+                    val rows = days.getValue(date)
+                    val visible = rows.filter { !booked || it.booked || it.delivered }
+                    Card(Modifier.fillMaxWidth().animateItem().animateContentSize(tween(190)), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val prefix = when (day) { today() -> "Heute · "; today().plusDays(1) -> "Morgen · "; else -> "" }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(prefix + day.label("EEEE"), Modifier.weight(1f), fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium)
+                                Text(day.label("dd.MM."), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelLarge)
+                            }
+                            rows.map { it.message }.filter { it.isNotBlank() }.distinct().forEach { Text(it) }
+                            if (visible.isEmpty()) Text(if (vm.sample && date == "2026-05-01") "Tag der Arbeit · Mensa geschlossen" else "Keine Bestellung")
+                            visible.forEachIndexed { index, meal ->
+                                if (index > 0) HorizontalDivider()
+                                Dish(vm, meal, active)
+                            }
                         }
                     }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlanFilter("Nur gebucht", booked) { vm.put("booked", (!booked).toString()) }
-                    PlanFilter("Dienstag anzeigen", tuesday) { vm.put("tuesday", (!tuesday).toString()) }
-                }
+                item { TextButton({ guide.move(0) }) { Text("Anleitung") } }
+                item { Text("Mensaplan " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
+                    style = MaterialTheme.typography.bodySmall) }
             }
-            if (days.isEmpty() && free) item { Text("Keine Menüs sichtbar. Filter oder Woche prüfen.") }
-            items(days.keys.toList(), key = { it }) { date ->
-                val day = LocalDate.parse(date)
-                val rows = days.getValue(date)
-                val visible = rows.filter { !booked || it.booked || it.delivered }
-                Card(Modifier.fillMaxWidth().animateItem().animateContentSize(tween(190)), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val prefix = when (day) { today() -> "Heute · "; today().plusDays(1) -> "Morgen · "; else -> "" }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(prefix + day.label("EEEE"), Modifier.weight(1f), fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium)
-                            Text(day.label("dd.MM."), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelLarge)
-                        }
-                        rows.map { it.message }.filter { it.isNotBlank() }.distinct().forEach { Text(it) }
-                        if (visible.isEmpty()) Text(if (vm.sample && date == "2026-05-01") "Tag der Arbeit · Mensa geschlossen" else "Keine Bestellung")
-                        visible.forEachIndexed { index, meal ->
-                            if (index > 0) HorizontalDivider()
-                            Dish(vm, meal)
-                        }
-                    }
-                }
-            }
-            item { TextButton(showGuide) { Text("Anleitung") } }
-            item { Text("Mensaplan " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
-                style = MaterialTheme.typography.bodySmall) }
         }
     }
     if (archive) AlertDialog(onDismissRequest = { archive = false }, title = { Text("Gespeicherte Wochen") },
@@ -320,9 +368,9 @@ private fun Import(vm: PlanModel) {
 }
 
 @Composable
-private fun Dish(vm: PlanModel, meal: Meal) {
+private fun Dish(vm: PlanModel, meal: Meal, active: Boolean) {
     val rating = vm.preference("rating:" + meal.key)
-    val action = if (vm.online && vm.live) vm.week?.action(meal) else null
+    val action = if (active && vm.online && vm.live) vm.week?.action(meal) else null
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.widthIn(min = 56.dp).heightIn(min = 56.dp)) {
             IconButton({ vm.icons = meal }, enabled = !meal.placeholder, modifier = Modifier.semantics { contentDescription = "Symbol ändern" }) {

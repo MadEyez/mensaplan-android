@@ -35,6 +35,15 @@ private val demo = Week("2026-04-27", listOf(
     Meal("2026-05-01","1","Tag der Arbeit",false,"Mensa geschlossen")
 ))
 
+private val demoWeeks = listOf(demo, Week("2026-05-04", listOf(
+    Meal("2026-05-04", "1", "Gemüselasagne «V»", true),
+    Meal("2026-05-04", "2", "Fischstäbchen, mit Kartoffelpüree «F»", false),
+    Meal("2026-05-05", "1", "Hähnchenfrikassee, mit Reis «G»", true),
+    Meal("2026-05-06", "1", "Kartoffelpuffer, mit Apfelmus «V»", true),
+    Meal("2026-05-07", "1", "Salatteller. Tagestopping, Feta «V»", true),
+    Meal("2026-05-08", "1", "Spätzle, mit Pilzsoße «V»", false)
+))).associateBy { LocalDate.parse(it.start) }
+
 class PlanModel(app: Application) : AndroidViewModel(app) {
     private val sessions = Sessions()
     private val vault = LoginVault(app)
@@ -100,10 +109,10 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun cached(start: LocalDate) = store().getString("week:$start", null)?.let {
+    internal fun cached(start: LocalDate) = if (sample) demoWeeks[start] else store().getString("week:$start", null)?.let {
         runCatching { Json.decodeFromString<Week>(it) }.getOrNull()
     }
-    fun dates() = store().all.keys.filter { it.startsWith("week:") }
+    fun dates() = if (sample) demoWeeks.keys.sorted() else store().all.keys.filter { it.startsWith("week:") }
         .map { LocalDate.parse(it.substringAfter(':')) }.sorted()
     private fun save(value: Week): Week {
         val result = value.preserve(cached(LocalDate.parse(value.start)))

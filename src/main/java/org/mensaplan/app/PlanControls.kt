@@ -3,7 +3,6 @@ package org.mensaplan.app
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -25,22 +23,6 @@ internal data class WeekLinks(val previous: LocalDate?, val next: LocalDate?)
 internal fun weekLinks(start: LocalDate, online: Boolean, saved: List<LocalDate>) =
     if (online) WeekLinks(start.minusWeeks(1), start.plusWeeks(1))
     else WeekLinks(saved.lastOrNull { it < start }, saved.firstOrNull { it > start })
-
-internal fun Modifier.weekSwipe(links: WeekLinks, enabled: Boolean, load: (LocalDate) -> Unit): Modifier =
-    if (!enabled) this else pointerInput(links) {
-        val threshold = 72.dp.toPx()
-        var distance = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { distance = 0f },
-            onDragEnd = {
-                if (distance > threshold) links.previous?.let(load)
-                if (distance < -threshold) links.next?.let(load)
-            }
-        ) { change, delta ->
-            change.consume()
-            distance += delta
-        }
-    }
 
 @Composable
 internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, load: (LocalDate) -> Unit) {

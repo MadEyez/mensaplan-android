@@ -4,6 +4,7 @@ Was gibt es diese Woche zu essen? Mensaplan zeigt dir die Gerichte deiner Einric
 • Mehrere Konten mit eigenen Anzeigenamen nutzen und zwischen ihnen wechseln.
 • Lieblingsgerichte markieren und eigene Symbole auswählen.
 • Menükennzeichen für vegetarische Gerichte, Geflügel, Rind, Schwein und Fisch ansehen, sofern die Einrichtung sie liefert.
+• Eine Schritt-für-Schritt-Anleitung direkt im Plan öffnen. Die App übernimmt das helle oder dunkle Design deines Geräts.
 • Vergangene Wochen importieren und gespeicherte Pläne offline lesen.
 
 Mensaplan ist ein inoffizieller Client. Für aktuelle Pläne und verbindliche Änderungen brauchst du ein eigenes Konto beim externen Dienst meinIBS und eine Internetverbindung. Welche Funktionen verfügbar sind, hängt von deiner Einrichtung ab. Die Offline-Demo zeigt zwei Beispielwochen ohne Anmeldung.

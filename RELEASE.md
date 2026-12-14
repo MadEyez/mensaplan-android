@@ -32,7 +32,7 @@ Die unsignierte Ausgabe liegt in `build/outputs/apk/release/Mensaplan-release-un
 - [ ] Öffentliche Quelladresse und Kontakt für Fehlerberichte einrichten. Paket-ID vor Erstveröffentlichung auf Kollisionen prüfen.
 - [x] Eigene Signatur für GitHub und reproduzierbare Builds bei F-Droid gewählt.
 - [ ] Schlüssel und Passwort getrennt außerhalb des Repositories sichern. Die Signatur aller künftigen Versionen gegen den ersten Zertifikatsfingerabdruck prüfen.
-- [ ] Installation und Update mit gleicher Signatur testen. Erst danach geprüften Stand markieren und veröffentlichen.
+- [x] Installation und Update im Testemulator mit gleicher Signatur geprüft.
 
 ## GitHub und Signatur
 
@@ -58,7 +58,7 @@ Eine vorhandene Debug-Installation hat eine andere Signatur. Eine Deinstallation
 
 Die Beschreibung, Screenshots und Versionshinweise stehen unter [fastlane/metadata/android/de-DE](fastlane/metadata/android/de-DE/). Nur die Offline-Demo auf einem separaten, leeren Emulator fotografieren. Keine Konten anmelden. Statusleiste und Benachrichtigungen vor der Aufnahme kontrollieren.
 
-Als Ausgangspunkt für `metadata/org.mensaplan.app.yml` in einem Fork von fdroiddata dient folgender Entwurf. Die Platzhalter erst nach Einrichtung des öffentlichen Repositories ersetzen. Der Build erfolgt im Projektstamm.
+Als Ausgangspunkt für `metadata/org.mensaplan.app.yml` in einem Fork von fdroiddata dient folgender Entwurf. Nach dem Push den vollständigen Commit-Hash des geprüften Tags eintragen. Der Build erfolgt im Projektstamm.
 
 ```yaml
 Categories:

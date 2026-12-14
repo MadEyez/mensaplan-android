@@ -8,10 +8,24 @@
 
 Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die beiden Beispielwochen enthalten ausschließlich erfundene Gerichte und Buchungen. Du kannst zwischen den Wochen wischen, filtern, Herzen vergeben und Symbole ändern. Die Demo kontaktiert kein Portal und kann keine Bestellung auslösen.
 
+## Anleitung
+
+Beim ersten Öffnen erklären schwebende Hinweise die markierten Bedienelemente. Mit **Weiter** und **Zurück** wechselst du den Schritt. **Schließen** beendet die Tour. Du findest **Anleitung** auf der Anmeldeseite und ganz unten im Wochenplan. Je nach Konto und verfügbaren Gerichten siehst du unterschiedliche Hinweise.
+
+Mensaplan übernimmt das helle oder dunkle Design von Android. Wenn du das Design wechseln möchtest, ändere es in den Anzeigeeinstellungen deines Geräts.
+
+## Ansichten aus der Offline-Demo
+
+<p>
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="30%" alt="Wochenplan mit Menükennzeichen">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="30%" alt="Symbole für Gerichte auswählen">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="30%" alt="Anleitung zur Bewertung im dunklen Design">
+</p>
+
 ## Im Alltag
 
 - **Planen.** Wische nach links oder rechts, nutze die Pfeile oder springe mit „Heute“ zurück. Samstags und sonntags öffnet sich standardmäßig die Folgewoche. „Nur gebucht“ und „Dienstag anzeigen“ gelten pro Konto.
-- **Gerichte erkennen.** Tippe auf das Herz für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
+- **Gerichte erkennen.** Tippe auf das Herz für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Tippe auf das kleine Kennzeichen am Bild, um seine Bedeutung zu lesen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
 - **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei einem unklaren Ergebnis zuerst im Portal nachsehen.
 - **Konten wechseln.** Tippe auf den Namen neben „Mensaplan“ oder auf „Konto“. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
 - **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.

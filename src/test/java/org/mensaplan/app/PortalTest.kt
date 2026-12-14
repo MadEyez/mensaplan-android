@@ -108,7 +108,13 @@ class PortalTest {
         assertEquals(delivered.meals, plan(0).preserve(delivered).meals)
         val salad = old.meals.first().copy(title = "Salatteller «V», mit Feta")
         assertEquals("salatteller", salad.key)
-        assertEquals("🥗🧀", salad.automatic + salad.topping)
+        assertEquals("🥗", salad.automatic)
+        assertEquals("Salatteller,\nmit Feta", salad.display)
+        for (prefix in listOf("Topping", "TOPPING:", "Tagestopping heute:")) {
+            val meal = salad.copy(title = "Salatteller «V». $prefix Feta, Gurke")
+            assertEquals("Salatteller\n+ Feta, Gurke", meal.display)
+            assertEquals("🌱 Vegetarisch", meal.badges)
+        }
         assertEquals(salad.key, salad.copy(title = "Salatteller, mit Ei").key)
     }
     @Test fun lockedAndPast() {

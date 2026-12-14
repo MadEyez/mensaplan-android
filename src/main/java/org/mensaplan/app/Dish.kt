@@ -8,8 +8,20 @@ private val labels = mapOf('V' to "🌱 Vegetarisch", 'G' to "🐔 Geflügel", '
 val Meal.menuLabels get() = marker.findAll(title).flatMap { it.groupValues[1].asSequence() }
     .mapNotNull { labels[it] }.distinct().toList()
 val Meal.badges get() = menuLabels.joinToString(" · ")
-val Meal.display get() = marker.replace(title, "").trim().replace(Regex(""" +,"""), ",").replace(Regex(""" {2,}"""), " ").replaceFirst(Regex(",\\s*"), ",\n")
-val Meal.key get() = Normalizer.normalize(display.substringBefore('\n').lowercase(), Normalizer.Form.NFC)
+private val Meal.originalDisplay get() = marker.replace(title, "").trim().replace(Regex(""" +,"""), ",").replace(Regex(""" {2,}"""), " ").replaceFirst(Regex(",\\s*"), ",\n")
+private val toppingLabel = Regex("""(?i)\b(?:tages)?topping\b(?:\s+heute\b)?\s*:?\s*""")
+val Meal.display: String get() {
+    val text = originalDisplay
+    val label = toppingLabel.find(text) ?: return text
+    val main = text.take(label.range.first).trimEnd { it.isWhitespace() || it in ",;:.-" }
+    val extra = text.substring(label.range.last + 1).replace(",\n", ", ").trimStart('+', ' ')
+    return when {
+        main.isEmpty() -> extra.ifEmpty { text }
+        extra.isEmpty() -> main
+        else -> "$main\n+ $extra"
+    }
+}
+val Meal.key get() = Normalizer.normalize(originalDisplay.substringBefore('\n').lowercase(), Normalizer.Form.NFC)
     .replace("ß", "ss").replace(Regex("[^\\p{L}\\p{N}_]+"), " ").trim()
 private val foods = listOf(
     "🥗" to Regex("(?:salat(?:teller|bar|buffet|schale|bowl|e)?|bowl)\\b"),
@@ -103,22 +115,6 @@ private val special = listOf(
     "mash" to Regex("kartoffelbrei|kartoffelpüree|kartoffelstampf"),
 )
 
-private val toppings = listOf(
-    "🐟" to Regex("thunfisch|lachs"),
-    "🥚" to Regex("\\beier?\\b|\\bei\\b"),
-    "🧀" to Regex("käse|mozzarella|feta"),
-    "🥓" to Regex("schinken|speck"),
-    "🍗" to Regex("hähnchen|pute|chicken"),
-    "🥖" to Regex("cro[uû]tons?"),
-    "🧆" to Regex("falafel"),
-    "🥔" to Regex("rösti"),
-    "🫑" to Regex("paprika"),
-    "🥬" to Regex("rotkraut|rotkohl"),
-    "🌻" to Regex("sonnenblumenkerne"),
-    "🎃" to Regex("kürbiskerne"),
-    "🥦" to Regex("gemüse"),
-)
-
 val illustrations = mapOf(
     "nuggets" to (R.drawable.dish_nuggets to "Nuggets"),
     "patties" to (R.drawable.dish_patties to "Frikadellen"),
@@ -155,9 +151,8 @@ val categories = mapOf(
 
 private fun List<Pair<String, Regex>>.match(text: String) = firstOrNull { it.second.containsMatchIn(text) }?.first
 private val splitMain = Regex("""[,;\n]|\b(?:tages)?topping\b|\s+(?:mit|dazu|an|auf|in|zu)\s+""")
-private val splitTopping = Regex("""\b(?:tages)?topping\b|[,;\n]|\s+mit\s+""")
 private val hyphen = Regex("""(?<=[\p{L}\d])[‐‑–-](?=[\p{L}\d])""")
-private val Meal.normalized get() = Normalizer.normalize(display.lowercase(), Normalizer.Form.NFC)
+private val Meal.normalized get() = Normalizer.normalize(originalDisplay.lowercase(), Normalizer.Form.NFC)
     .replace("ê", "e").replace(Regex("«[^»]*»"), "").trim().replace(hyphen, "")
 
 val Meal.automatic get(): String {
@@ -166,10 +161,4 @@ val Meal.automatic get(): String {
     val main = name.split(splitMain, limit = 2).first()
     if (main.startsWith("salatteller")) return "🥗"
     return special.match(main) ?: foods.match(main) ?: foods.match(name) ?: "🍽️"
-}
-
-val Meal.topping get(): String {
-    val name = normalized
-    if (!listOf("salatteller", "salat ", "salatbuffet").any(name::startsWith)) return ""
-    return name.split(splitTopping, limit = 2).getOrNull(1)?.let { toppings.match(it) }.orEmpty()
 }

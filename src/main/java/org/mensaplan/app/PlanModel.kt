@@ -31,7 +31,7 @@ private val demo = Week("2026-04-27", listOf(
     Meal("2026-04-28","2","Reispfanne mit Geflügel «G»",false),
     Meal("2026-04-29","1","Linsencurry, mit Reis «V»",true,price="3,80 €"),
     Meal("2026-04-30","1","Kartoffelgratin mit Schinken, Gurkensalat «S»",false),
-    Meal("2026-04-30","2","Salatteller, mit Thunfisch «F»",false),
+    Meal("2026-04-30","2","Salatteller. Tagestopping heute: Thunfisch «F»",false),
     Meal("2026-05-01","1","Tag der Arbeit",false,"Mensa geschlossen")
 ))
 

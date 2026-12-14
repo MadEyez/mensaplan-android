@@ -289,21 +289,17 @@ private fun Dish(vm: PlanModel, meal: Meal) {
     val rating = vm.preference("rating:" + meal.key)
     val action = if (vm.online && vm.live) vm.week?.action(meal) else null
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ vm.icons = meal }, enabled = !meal.placeholder, modifier = Modifier.semantics { contentDescription = "Symbol ändern" }) {
-            DishIcon(vm.preference("icon:" + meal.key).ifEmpty { meal.automatic })
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 4.dp)) {
-            Text(meal.display.substringBefore('\n').removeSuffix(","), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if ('\n' in meal.display) Text(meal.display.substringAfter('\n'), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (meal.topping.isNotEmpty()) Text("Topping " + meal.topping)
-            if (action == null && (meal.booked || meal.delivered)) {
-                val status = if (meal.delivered) "✓ Geliefert" else "✓ Gebucht"
-                val count = meal.quantity?.takeIf { it > 1 }?.let { " × $it" }.orEmpty()
-                Text(status + count, style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary)
+        Box(Modifier.widthIn(min = 56.dp).heightIn(min = 56.dp)) {
+            IconButton({ vm.icons = meal }, enabled = !meal.placeholder, modifier = Modifier.semantics { contentDescription = "Symbol ändern" }) {
+                DishIcon(vm.preference("icon:" + meal.key).ifEmpty { meal.automatic })
             }
+            MenuSymbols(meal, Modifier.align(Alignment.BottomEnd))
         }
-        MenuSymbols(meal)
+        val display = meal.display
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 4.dp)) {
+            Text(display.substringBefore('\n').removeSuffix(","), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if ('\n' in display) Text(display.substringAfter('\n'), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         IconButton({ vm.put("rating:" + meal.key, when (rating) { "+" -> "-"; "-" -> ""; else -> "+" }) },
             enabled = !meal.placeholder, modifier = Modifier.semantics {
                 contentDescription = when (rating) { "+" -> "Lieblingsgericht"; "-" -> "Mag ich nicht"; else -> "Neutral" }
@@ -321,13 +317,21 @@ private fun Dish(vm: PlanModel, meal: Meal) {
             }
         }
     }
-    if (action != null) {
+    if (action != null || meal.booked || meal.delivered) {
+        val status = when {
+            meal.delivered -> "✓ Geliefert"
+            meal.booked -> "✓ Gebucht"
+            else -> "Nicht gebucht"
+        }
+        val count = meal.quantity?.takeIf { it > 1 && (meal.booked || meal.delivered) }?.let { " × $it" }.orEmpty()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (meal.booked) "✓ Gebucht" else "Nicht gebucht", Modifier.weight(1f).padding(start = 4.dp),
+            Text(status + count, Modifier.weight(1f).padding(start = 4.dp),
                 style = MaterialTheme.typography.labelLarge,
-                color = if (meal.booked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
-            if (meal.booked) OutlinedButton({ vm.confirm = meal }, enabled = !vm.busy) { Text(action) }
-            else FilledTonalButton({ vm.confirm = meal }, enabled = !vm.busy) { Text(action) }
+                color = if (meal.booked || meal.delivered) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (action != null) {
+                if (meal.booked) OutlinedButton({ vm.confirm = meal }, enabled = !vm.busy) { Text(action) }
+                else FilledTonalButton({ vm.confirm = meal }, enabled = !vm.busy) { Text(action) }
+            }
         }
     }
     if (meal.reason.isNotEmpty() && meal.reason != "Bestellung geliefert")
@@ -357,13 +361,13 @@ private fun MealBadges(meal: Meal) {
 }
 
 @Composable
-private fun MenuSymbols(meal: Meal) {
+private fun MenuSymbols(meal: Meal, modifier: Modifier) {
     val labels = meal.menuLabels
     if (labels.isEmpty()) return
     var expanded by remember(meal.title) { mutableStateOf(false) }
-    Box {
+    Box(modifier.padding(top = 34.dp)) {
         Column(
-            Modifier.widthIn(min = 40.dp).heightIn(min = 48.dp)
+            Modifier
                 .clickable(onClickLabel = "Menükennzeichen anzeigen") { expanded = true },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
@@ -376,9 +380,9 @@ private fun MenuSymbols(meal: Meal) {
                             color = MaterialTheme.colorScheme.background,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Box(Modifier.sizeIn(minWidth = 32.dp, minHeight = 32.dp),
+                            Box(Modifier.sizeIn(minWidth = 22.dp, minHeight = 22.dp),
                                 contentAlignment = Alignment.Center) {
-                                Text(label.substringBefore(' '), fontSize = 19.sp,
+                                Text(label.substringBefore(' '), fontSize = 14.sp, lineHeight = 17.sp,
                                     modifier = Modifier.semantics { contentDescription = label.substringAfter(' ') })
                             }
                         }

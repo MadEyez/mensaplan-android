@@ -63,9 +63,11 @@ class MainActivity : ComponentActivity() {
                 var step by rememberSaveable(section) {
                     mutableIntStateOf(if (prefs.getBoolean(section, false)) -1 else 0)
                 }
-                val guide = Tour(step) { next ->
-                    step = next
-                    if (next < 0) prefs.edit { putBoolean(section, true) }
+                val guide = remember(section, step, model.week, model.live, model.revision, model.busy) {
+                    Tour(step, model) { next ->
+                        step = next
+                        if (next < 0) prefs.edit { putBoolean(section, true) }
+                    }
                 }
                 Scaffold { padding ->
                     Column(Modifier.padding(padding).imePadding().fillMaxSize().padding(horizontal = 16.dp)) {
@@ -78,28 +80,7 @@ class MainActivity : ComponentActivity() {
                             color = MaterialTheme.colorScheme.primary)
                         if (model.loginScreen) Login(model, guide) else key(model.user) { Plan(model, guide) }
                     }
-                }
-            }
-        }
-    }
-}
-
-private class Tour(val step: Int, val move: (Int) -> Unit)
-
-@Composable
-private fun TourHint(guide: Tour, number: Int, total: Int, title: String, body: String) {
-    if (guide.step != number - 1) return
-    Surface(Modifier.fillMaxWidth().padding(vertical = 5.dp), shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer) {
-        Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)) {
-            Text("$number / $total   $title", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text(body, style = MaterialTheme.typography.bodyMedium)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton({ guide.move(-1) }) { Text("Schließen") }
-                if (number > 1) TextButton({ guide.move(number - 2) }) { Text("Zurück") }
-                TextButton({ guide.move(if (number == total) -1 else number) }) {
-                    Text(if (number == total) "Fertig" else "Weiter")
+                    if (!model.busy && !model.setup) TourOverlay(guide)
                 }
             }
         }
@@ -127,17 +108,15 @@ private fun Login(vm: PlanModel, guide: Tour) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        TourHint(guide, 1, 2, "Dein Zugang", "Gib unten deine meinIBS-Daten ein. Mit „Angemeldet bleiben“ speicherst du sie verschlüsselt auf diesem Gerät.")
-        TourHint(guide, 2, 2, "Erst ausprobieren", "Unter den Anmeldefeldern findest du die Offline-Demo. Dort kannst du ohne Konto blättern und Herzen vergeben.")
         Spacer(Modifier.height(8.dp))
         Text("Wochenpläne und Bewertungen bleiben auf diesem Gerät.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         val fieldShape = RoundedCornerShape(14.dp)
-        OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), label = { Text("Benutzername") },
+        OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth().tip(guide, Tip.Login), label = { Text("Benutzername") },
             singleLine = true, shape = fieldShape)
         OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Passwort") },
             singleLine = true, shape = fieldShape, visualTransformation = PasswordVisualTransformation())
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.tip(guide, Tip.Keep), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(keep, { keep = it }, enabled = !vm.busy)
             Text("Angemeldet bleiben")
         }
@@ -148,7 +127,7 @@ private fun Login(vm: PlanModel, guide: Tour) {
         if (vm.active) OutlinedButton({ vm.loginScreen = false; vm.notice = "" }, enabled = !vm.busy) {
             Text("Zurück zum Plan")
         }
-        if (vm.users.isEmpty()) OutlinedButton({ vm.demoMode() }, Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        if (vm.users.isEmpty()) OutlinedButton({ vm.demoMode() }, Modifier.tip(guide, Tip.Demo).fillMaxWidth().heightIn(min = 48.dp),
             enabled = !vm.busy) { Text("Offline-Demo ansehen") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +160,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
     val free = !vm.busy
     val shortName = vm.headerName
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).heightIn(min = 48.dp)
+        Row(Modifier.weight(1f).tip(guide, Tip.Account).heightIn(min = 48.dp)
             .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { exit = true },
             verticalAlignment = Alignment.CenterVertically) {
             Text("Mensaplan · ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1)
@@ -189,14 +168,13 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                 color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        if (!vm.sample) TextButton({ archive = true }, enabled = free,
+        if (!vm.sample) TextButton({ archive = true }, Modifier.tip(guide, Tip.Archive), enabled = free,
             contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Archiv") }
         TextButton({ if (vm.sample) vm.logout(false) else exit = true }, enabled = free,
             contentPadding = PaddingValues(horizontal = 4.dp)) {
             Text(if (vm.sample) "Demo beenden" else "Konto")
         }
     }
-    if (!vm.sample) TourHint(guide, 1, 4, "Dein Konto", "Oben siehst du, für wen der Plan gilt. Unter „Konto“ wechselst du das Profil. Im „Archiv“ kannst du frühere Wochen importieren.")
     val selected = week?.let { LocalDate.parse(it.start) } ?: initialWeek(today())
     val adjacent = weekLinks(selected, vm.online, dates)
     val pages = listOfNotNull(adjacent.previous, selected, adjacent.next)
@@ -219,23 +197,29 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             val active = index == center
             val page = if (active) week else remember(start, vm.revision) { vm.cached(start) }
             val enabled = active && free && !pager.isScrollInProgress
-            val offset = if (vm.sample) 0 else 1
-            val total = if (vm.sample) 2 else 4
             val list = rememberLazyListState()
-            LaunchedEffect(guide.step) {
-                if (active && guide.step >= 0) list.scrollToItem(0)
-            }
+            val tour = guide.takeIf { active }
             val days = page?.meals.orEmpty().groupBy { it.date }.filterKeys {
                 tuesday || LocalDate.parse(it).dayOfWeek != DayOfWeek.TUESDAY
+            }
+            LaunchedEffect(tour) {
+                val tip = tour?.current ?: return@LaunchedEffect
+                val date = when (tip) {
+                    Tip.Icon, Tip.Heart -> tour.dish?.date
+                    Tip.Order -> tour.order?.date
+                    else -> null
+                }
+                val item = days.keys.indexOf(date) + 1
+                if (list.layoutInfo.visibleItemsInfo.none { it.index == item }) list.scrollToItem(item)
             }
             val links = weekLinks(start, vm.online, dates)
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(vertical = 10.dp)) {
                 item {
                     if (vm.sample) {
-                        Text(start.range(), style = MaterialTheme.typography.titleMedium)
+                        Text(start.range(), Modifier.tip(tour, Tip.Week), style = MaterialTheme.typography.titleMedium)
                     } else {
-                        WeekBar(start, links, enabled) { target ->
+                        WeekBar(start, links, enabled, Modifier.tip(tour, Tip.Week)) { target ->
                             scope.launch { pager.animateScrollToPage(pages.indexOf(target)) }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -256,15 +240,10 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                             }
                         }
                     }
-                    TourHint(guide, offset + 1, total, "Wochen wechseln",
-                        if (vm.sample) "Wische nach links zur zweiten Woche und nach rechts zurück. Der Plan folgt deinem Finger."
-                        else "Wische nach links für die nächste Woche oder nach rechts für die vorige. Offline blätterst du durch gespeicherte Wochen.")
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.tip(tour, Tip.Filter).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlanFilter("Nur gebucht", booked) { vm.put("booked", (!booked).toString()) }
                         PlanFilter("Dienstag anzeigen", tuesday) { vm.put("tuesday", (!tuesday).toString()) }
                     }
-                    TourHint(guide, offset + 2, total, "Symbole und Herzen", "Tippe unten auf ein Gerichtssymbol, um es zu ändern. Tippe auf das kleine Kennzeichen für seine Bedeutung. Mit dem Herz bewertest du das Gericht.")
-                    if (!vm.sample) TourHint(guide, 4, total, "Bestellen und stornieren", "Bei offenen Gerichten findest du die Aktion neben dem Buchungsstatus. Prüfe Konto und Datum im Dialog. Erst die Bestätigung sendet die Änderung.")
                 }
                 if (!active && page == null) item { Text("Woche wird beim Wechsel geladen …") }
                 if (days.isEmpty() && page != null && free) item { Text("Keine Menüs sichtbar. Filter oder Woche prüfen.") }
@@ -286,7 +265,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                             if (visible.isEmpty()) Text(if (vm.sample && date == "2026-05-01") "Tag der Arbeit · Mensa geschlossen" else "Keine Bestellung")
                             visible.forEachIndexed { index, meal ->
                                 if (index > 0) HorizontalDivider()
-                                Dish(vm, meal, active)
+                                Dish(vm, meal, active, tour)
                             }
                         }
                     }
@@ -368,12 +347,12 @@ private fun Import(vm: PlanModel) {
 }
 
 @Composable
-private fun Dish(vm: PlanModel, meal: Meal, active: Boolean) {
+private fun Dish(vm: PlanModel, meal: Meal, active: Boolean, tour: Tour?) {
     val rating = vm.preference("rating:" + meal.key)
     val action = if (active && vm.online && vm.live) vm.week?.action(meal) else null
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.widthIn(min = 56.dp).heightIn(min = 56.dp)) {
-            IconButton({ vm.icons = meal }, enabled = !meal.placeholder, modifier = Modifier.semantics { contentDescription = "Symbol ändern" }) {
+            IconButton({ vm.icons = meal }, enabled = !meal.placeholder, modifier = Modifier.tip(tour?.takeIf { it.dish === meal }, Tip.Icon).semantics { contentDescription = "Symbol ändern" }) {
                 DishIcon(vm.preference("icon:" + meal.key).ifEmpty { meal.automatic })
             }
             MenuSymbols(meal, Modifier.align(Alignment.BottomEnd))
@@ -384,7 +363,7 @@ private fun Dish(vm: PlanModel, meal: Meal, active: Boolean) {
             if ('\n' in display) Text(display.substringAfter('\n'), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton({ vm.put("rating:" + meal.key, when (rating) { "+" -> "-"; "-" -> ""; else -> "+" }) },
-            enabled = !meal.placeholder, modifier = Modifier.semantics {
+            enabled = !meal.placeholder, modifier = Modifier.tip(tour?.takeIf { it.dish === meal }, Tip.Heart).semantics {
                 contentDescription = when (rating) { "+" -> "Lieblingsgericht"; "-" -> "Mag ich nicht"; else -> "Neutral" }
             }) {
             val heart = when (rating) {
@@ -412,8 +391,8 @@ private fun Dish(vm: PlanModel, meal: Meal, active: Boolean) {
                 style = MaterialTheme.typography.labelLarge,
                 color = if (meal.booked || meal.delivered) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
             if (action != null) {
-                if (meal.booked) OutlinedButton({ vm.confirm = meal }, enabled = !vm.busy) { Text(action) }
-                else FilledTonalButton({ vm.confirm = meal }, enabled = !vm.busy) { Text(action) }
+                if (meal.booked) OutlinedButton({ vm.confirm = meal }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
+                else FilledTonalButton({ vm.confirm = meal }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
             }
         }
     }

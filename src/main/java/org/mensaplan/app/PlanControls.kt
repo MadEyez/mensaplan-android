@@ -25,8 +25,8 @@ internal fun weekLinks(start: LocalDate, online: Boolean, saved: List<LocalDate>
     else WeekLinks(saved.lastOrNull { it < start }, saved.firstOrNull { it > start })
 
 @Composable
-internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, load: (LocalDate) -> Unit) {
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, modifier: Modifier, load: (LocalDate) -> Unit) {
+    Surface(modifier, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             WeekArrow("‹", "Vorherige Woche", links.previous, enabled, load)
             AnimatedContent(start, Modifier.weight(1f), transitionSpec = {

@@ -6,13 +6,13 @@
 |---|---|
 | Name | Mensaplan |
 | Paket | `org.mensaplan.app` |
-| Version | `1.0.2` |
-| Versionscode | `14` |
-| Vorgesehener Tag | `v1.0.2` |
+| Version | `1.0.3` |
+| Versionscode | `15` |
+| Vorgesehener Tag | `v1.0.3` |
 | Lizenz | GPL-3.0-or-later |
 | Mindestversion | Android 8.0, API 26 |
 
-Die Codes 1 bis 13 waren interne Teststände. Für den ersten öffentlichen Stand gibt es einen [Änderungstext](fastlane/metadata/android/de-DE/changelogs/14.txt). Künftig den Versionscode bei jeder Ausgabe erhöhen, die Versionsnummer in `build.gradle.kts` aktualisieren und je öffentlicher Version eine Datei mit dem Versionscode als Namen ergänzen. Alte öffentliche Texte beibehalten.
+Die Codes 1 bis 14 waren interne Teststände. Für den ersten öffentlichen Stand gibt es einen [Änderungstext](fastlane/metadata/android/de-DE/changelogs/15.txt). Künftig den Versionscode bei jeder Ausgabe erhöhen, die Versionsnummer in `build.gradle.kts` aktualisieren und je öffentlicher Version eine Datei mit dem Versionscode als Namen ergänzen. Alte öffentliche Texte beibehalten.
 
 ## Bauen und prüfen
 
@@ -36,20 +36,20 @@ Die unsignierte Ausgabe liegt in `build/outputs/apk/release/Mensaplan-release-un
 
 ## GitHub und Signatur
 
-Die Datei `Mensaplan-1.0.2.apk` für GitHub mit Android Build Tools 35.0.0 lokal signieren. Die APK vor der Signatur nicht neu packen. Keine Schlüssel oder Passwörter in Git, CI-Protokolle oder Release-Dateien aufnehmen.
+Die Datei `Mensaplan-1.0.3.apk` für GitHub mit Android Build Tools 35.0.0 lokal signieren. Die APK vor der Signatur nicht neu packen. Keine Schlüssel oder Passwörter in Git, CI-Protokolle oder Release-Dateien aufnehmen.
 
 ```sh
 tools="$ANDROID_HOME/build-tools/35.0.0"
 apk=build/outputs/apk/release/Mensaplan-release-unsigned.apk
-out=build/distributions/Mensaplan-1.0.2.apk
+out=build/distributions/Mensaplan-1.0.3.apk
 mkdir -p build/distributions
 "$tools/zipalign" -c -P 16 4 "$apk"
 "$tools/apksigner" sign --ks "$KEYSTORE" --ks-key-alias mensaplan --v4-signing-enabled false --out "$out" "$apk"
 "$tools/apksigner" verify --verbose --print-certs "$out"
-(cd build/distributions && sha256sum Mensaplan-1.0.2.apk > Mensaplan-1.0.2.apk.sha256)
+(cd build/distributions && sha256sum Mensaplan-1.0.3.apk > Mensaplan-1.0.3.apk.sha256)
 ```
 
-Zum Tag `v1.0.2` die signierte APK, ihre Prüfsumme und den Zertifikatsfingerabdruck veröffentlichen. F-Droid kann die Signatur erst nach erfolgreichem [Vergleich mit der veröffentlichten APK](https://f-droid.org/en/docs/Reproducible_Builds/) übernehmen. Der private Schlüssel verbleibt lokal.
+Zum Tag `v1.0.3` die signierte APK, ihre Prüfsumme und den Zertifikatsfingerabdruck veröffentlichen. F-Droid kann die Signatur erst nach erfolgreichem [Vergleich mit der veröffentlichten APK](https://f-droid.org/en/docs/Reproducible_Builds/) übernehmen. Der private Schlüssel verbleibt lokal.
 
 Eine vorhandene Debug-Installation hat eine andere Signatur. Eine Deinstallation kann lokale Archive und Bewertungen löschen. Vor dem Wechsel sichern und nicht ungefragt deinstallieren.
 - [ ] Für F-Droid mit dem Team die Kennzeichnungen für die Abhängigkeit von meinIBS klären. Den Build aus dem veröffentlichten Quellstand in fdroiddata prüfen.
@@ -72,18 +72,18 @@ RepoType: git
 Repo: https://github.com/MadEyez/mensaplan-android.git
 
 Builds:
-  - versionName: 1.0.2
-    versionCode: 14
-    commit: <vollständiger Commit des Tags v1.0.2>
+  - versionName: 1.0.3
+    versionCode: 15
+    commit: <vollständiger Commit des Tags v1.0.3>
     gradle:
       - yes
 
 AutoUpdateMode: None
 UpdateCheckMode: None
-CurrentVersion: 1.0.2
-CurrentVersionCode: 14
+CurrentVersion: 1.0.3
+CurrentVersionCode: 15
 ```
 
-Vor dem Einreichen im fdroiddata-Fork `fdroid lint org.mensaplan.app` und `fdroid build org.mensaplan.app:14` ausführen. Die manuelle Versionspflege kann später durch eine Prüfung stabiler Tags ersetzt werden.
+Vor dem Einreichen im fdroiddata-Fork `fdroid lint org.mensaplan.app` und `fdroid build org.mensaplan.app:15` ausführen. Die manuelle Versionspflege kann später durch eine Prüfung stabiler Tags ersetzt werden.
 
 [Aufnahmeregeln](https://f-droid.org/en/docs/Inclusion_Policy/) · [Build-Metadaten](https://f-droid.org/en/docs/Build_Metadata_Reference/) · [Kennzeichnungen](https://f-droid.org/en/docs/Anti-Features/)

@@ -9,7 +9,7 @@ val Meal.menuLabels get() = marker.findAll(title).flatMap { it.groupValues[1].as
     .mapNotNull { labels[it] }.distinct().toList()
 val Meal.badges get() = menuLabels.joinToString(" · ")
 private val Meal.originalDisplay get() = marker.replace(title, "").trim().replace(Regex(""" +,"""), ",").replace(Regex(""" {2,}"""), " ").replaceFirst(Regex(",\\s*"), ",\n")
-private val toppingLabel = Regex("""(?i)\b(?:tages)?topping\b(?:\s+heute\b)?\s*:?\s*""")
+private val toppingLabel = Regex("""(?i)\b(?:tages)?topping\b[\s,:;]*(?:heute\b[\s,:;]*)?""")
 val Meal.display: String get() {
     val text = originalDisplay
     val label = toppingLabel.find(text) ?: return text

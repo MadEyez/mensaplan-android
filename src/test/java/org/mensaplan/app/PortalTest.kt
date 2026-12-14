@@ -110,7 +110,7 @@ class PortalTest {
         assertEquals("salatteller", salad.key)
         assertEquals("🥗", salad.automatic)
         assertEquals("Salatteller,\nmit Feta", salad.display)
-        for (prefix in listOf("Topping", "TOPPING:", "Tagestopping heute:")) {
+        for (prefix in listOf("Topping", "TOPPING:", "Tagestopping heute:", "Tagestopping,", "Tagestopping, heute:", "Tagestopping heute:,")) {
             val meal = salad.copy(title = "Salatteller «V». $prefix Feta, Gurke")
             assertEquals("Salatteller\n+ Feta, Gurke", meal.display)
             assertEquals("🌱 Vegetarisch", meal.badges)

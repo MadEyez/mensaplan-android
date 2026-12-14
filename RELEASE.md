@@ -29,7 +29,7 @@ Die unsignierte Ausgabe liegt in `build/outputs/apk/release/Mensaplan-release-un
 
 - [ ] Freigabe für die Nutzung der internen Schnittstelle und Nutzungsbedingungen des Portals klären. Der Client ist unabhängig von meinIBS.
 - [ ] Auf einem Gerät ohne Google-Dienste Anmeldung, Neustart, Kontowechsel, Archiv und Löschen prüfen. Verbindliche Umbuchungen nur mit ausdrücklicher Freigabe kontrollieren. Die automatisierten Tests verwenden dafür einen lokalen Testserver.
-- [ ] Öffentliche Quelladresse und Kontakt für Fehlerberichte einrichten. Paket-ID vor Erstveröffentlichung auf Kollisionen prüfen.
+- [ ] Quellcode veröffentlichen, Fehlerberichte über GitHub Issues ermöglichen und Paket-ID vor der Einreichung erneut prüfen.
 - [x] Eigene Signatur für GitHub und reproduzierbare Builds bei F-Droid gewählt.
 - [ ] Schlüssel und Passwort getrennt außerhalb des Repositories sichern. Die Signatur aller künftigen Versionen gegen den ersten Zertifikatsfingerabdruck prüfen.
 - [x] Installation und Update im Testemulator mit gleicher Signatur geprüft.
@@ -56,27 +56,43 @@ Eine vorhandene Debug-Installation hat eine andere Signatur. Eine Deinstallation
 
 ## F-Droid
 
-Die Beschreibung, Screenshots und Versionshinweise stehen unter [fastlane/metadata/android/de-DE](fastlane/metadata/android/de-DE/). Nur die Offline-Demo auf einem separaten, leeren Emulator fotografieren. Keine Konten anmelden. Statusleiste und Benachrichtigungen vor der Aufnahme kontrollieren.
+Die deutschen und englischen Store-Texte, Screenshots und Versionshinweise stehen unter [fastlane/metadata/android](fastlane/metadata/android/). Die App selbst ist deutschsprachig. Nur die Offline-Demo auf einem separaten, leeren Emulator fotografieren. Die Bilder beider Sprachordner bei Änderungen gemeinsam aktualisieren. Für beide Sprachen den Changelog nach dem Versionscode benennen.
 
-Als Ausgangspunkt für `metadata/org.mensaplan.app.yml` in einem Fork von fdroiddata dient folgender Entwurf. Nach dem Push den vollständigen Commit-Hash des geprüften Tags eintragen. Der Build erfolgt im Projektstamm.
+### Reihenfolge für die erste Veröffentlichung
+
+1. Den freigegebenen Quellstand auf GitHub veröffentlichen. Vor dem Tag prüfen, dass der Commit zum getesteten Build passt. Den Tag `v1.0.4` auf genau diesem Commit anlegen und pushen.
+2. Im öffentlichen [GitHub-Release](https://github.com/MadEyez/mensaplan-android/releases) zum Tag die signierte `Mensaplan-1.0.4.apk`, ihre SHA-256-Datei und den öffentlichen Zertifikatsfingerabdruck anbieten. Die APK muss unter der in Binaries angegebenen Adresse erreichbar sein.
+3. Die [Aufnahmeregeln](https://f-droid.org/en/docs/Inclusion_Policy/) prüfen. In der Regel werden sechs Monate aktive öffentliche Entwicklung erwartet. Eine Ausnahme etwa bei nachweisbarer Nutzung im Merge Request belegen. Die interne Schnittstelle und die Bindung an meinIBS offenlegen.
+4. Im [fdroiddata-Fork](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md) einen eigenen Branch von master erstellen. Nur die folgende Datei als `metadata/org.mensaplan.app.yml` einreichen. Platzhalter durch die Ausgabe von `git rev-parse 'v1.0.4^{commit}'` ersetzen. Die Fastlane-Dateien bleiben im Android-Projekt. Die Kennzeichnungen sind Vorschläge zur Prüfung durch das F-Droid-Team.
 
 ```yaml
+AntiFeatures:
+  NonFreeNet:
+    en-US: Orders and account information depend on the proprietary meinIBS service.
+  TetheredNet:
+    en-US: The app connects to meinibs.de and cannot use another server.
 Categories:
   - Diet
 License: GPL-3.0-or-later
+AuthorName: MadEyez
 SourceCode: https://github.com/MadEyez/mensaplan-android
 IssueTracker: https://github.com/MadEyez/mensaplan-android/issues
-AllowedAPKSigningKeys: ef465b73ed9beac8cd5ff4b3d40a4902b60a8f44e147e3f161d5d851ebbbc415
-Binaries: https://github.com/MadEyez/mensaplan-android/releases/download/v%v/Mensaplan-%v.apk
+Changelog: https://github.com/MadEyez/mensaplan-android/releases
+
+AutoName: Mensaplan
+
 RepoType: git
 Repo: https://github.com/MadEyez/mensaplan-android.git
+Binaries: https://github.com/MadEyez/mensaplan-android/releases/download/v%v/Mensaplan-%v.apk
 
 Builds:
   - versionName: 1.0.4
     versionCode: 16
-    commit: <vollständiger Commit des Tags v1.0.4>
+    commit: <Commit des Release-Tags>
     gradle:
       - yes
+
+AllowedAPKSigningKeys: ef465b73ed9beac8cd5ff4b3d40a4902b60a8f44e147e3f161d5d851ebbbc415
 
 AutoUpdateMode: None
 UpdateCheckMode: None
@@ -84,6 +100,6 @@ CurrentVersion: 1.0.4
 CurrentVersionCode: 16
 ```
 
-Vor dem Einreichen im fdroiddata-Fork `fdroid lint org.mensaplan.app` und `fdroid build org.mensaplan.app:16` ausführen. Die manuelle Versionspflege kann später durch eine Prüfung stabiler Tags ersetzt werden.
+Im Fork `fdroid lint org.mensaplan.app` und `fdroid build -v -l org.mensaplan.app:16` prüfen. Erst nach erfolgreicher Pipeline den Merge Request stellen. Die Versionspflege ist manuell. Bei jeder neuen Version den Build, den Commit und die beiden CurrentVersion-Felder aktualisieren.
 
-[Aufnahmeregeln](https://f-droid.org/en/docs/Inclusion_Policy/) · [Build-Metadaten](https://f-droid.org/en/docs/Build_Metadata_Reference/) · [Kennzeichnungen](https://f-droid.org/en/docs/Anti-Features/)
+[Build-Metadaten](https://f-droid.org/en/docs/Build_Metadata_Reference/) · [Kennzeichnungen](https://f-droid.org/en/docs/Anti-Features/)

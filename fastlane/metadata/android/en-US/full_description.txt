@@ -1,0 +1,11 @@
+Mensaplan is an unofficial Android client for meinIBS. The app interface is in German. Try two weeks of sample menus in the offline demo without signing in.
+
+• Swipe between weeks, check your balance and filter the menu to show only your orders.
+• Order, change or cancel meals. Review the account, date and meal before confirming.
+• Switch accounts and choose a display name for each one.
+• Mark favourites and choose custom meal icons.
+• See vegetarian, poultry, beef, pork and fish labels when supplied by your canteen.
+• Import past weeks and read saved menus offline.
+• Follow the built-in guide and choose a light, dark or system theme.
+
+Live menus and orders require a meinIBS account and an internet connection. Available features depend on your institution. The app connects directly to meinIBS. There are no ads or analytics. If you choose to stay signed in, the app encrypts your credentials on this device. Signing out removes them.

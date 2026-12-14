@@ -5,3 +5,4 @@ Erste öffentliche Version von Mensaplan für Android.
 • Konten wechseln, Gerichte bewerten und Symbole anpassen.
 • Frühere Wochen importieren und offline lesen.
 • Die App mit zwei Demowochen und einer Anleitung direkt im Plan kennenlernen.
+• Helles oder dunkles Design wählen oder dem System folgen.

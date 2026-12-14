@@ -3,6 +3,9 @@ package org.mensaplan.app
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -107,6 +110,7 @@ internal fun Accounts(vm: PlanModel, close: () -> Unit) {
                 Text("+  Weiteres Konto anmelden")
             }
             HorizontalDivider()
+            AppearanceButton(vm)
             TextButton({ editing = !editing }) { Text(if (editing) "Bearbeitung schließen" else "Anzeigenamen ändern") }
             AnimatedVisibility(editing) {
                 Column {
@@ -154,4 +158,35 @@ private fun Initial(label: String) {
             Text(label.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
         }
     }
+}
+
+internal enum class Appearance(val label: String) {
+    SYSTEM("Systemstandard"), LIGHT("Hell"), DARK("Dunkel")
+}
+
+@Composable
+internal fun AppearanceButton(vm: PlanModel) {
+    var open by remember { mutableStateOf(false) }
+    TextButton({ open = true }) { Text("Erscheinungsbild") }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text("Erscheinungsbild") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                Text("Gilt für alle Konten auf diesem Gerät. Systemstandard folgt dem Design von Android.")
+                Spacer(Modifier.height(12.dp))
+                Appearance.entries.forEach { option ->
+                    val selected = vm.appearance == option
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected, role = Role.RadioButton) { vm.chooseAppearance(option) },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected, onClick = null)
+                        Spacer(Modifier.width(14.dp))
+                        Text(option.label)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ open = false }) { Text("Fertig") } }
+    )
 }

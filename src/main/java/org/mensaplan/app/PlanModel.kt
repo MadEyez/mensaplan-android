@@ -58,6 +58,16 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     val users get() = sessions.users
     private val portal get() = sessions.client(user)
     private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    internal var appearance by mutableStateOf(Appearance.entries.firstOrNull {
+        it.name == settings.getString("appearance", null)
+    } ?: Appearance.SYSTEM)
+        private set
+
+    internal fun chooseAppearance(value: Appearance) {
+        settings.edit { putString("appearance", value.name) }
+        appearance = value
+    }
+
     private var account by mutableStateOf(settings.getString("last", null))
     private fun store() = getApplication<Application>().getSharedPreferences(
         "plan-" + requireNotNull(account), Context.MODE_PRIVATE)

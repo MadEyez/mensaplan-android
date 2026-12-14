@@ -12,6 +12,8 @@ Wochenpläne einschließlich Buchungsstatus, Menüangaben, Guthaben und Abrufzei
 
 Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeicher. Nur wenn du „Angemeldet bleiben“ aktivierst, speichert die App Benutzername und Passwort mit AES-GCM verschlüsselt. Der Schlüssel liegt im Android Keystore. So kann die App die Sitzung beim Laden von Daten erneuern. Bestellaktionen werden nicht automatisch wiederholt. App-Daten sind von Android-Backups ausgeschlossen.
 
+Die Designauswahl und der Status der Anleitung werden lokal und unabhängig vom Konto gespeichert.
+
 Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
 
 ## Löschen

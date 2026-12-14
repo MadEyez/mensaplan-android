@@ -12,7 +12,7 @@ Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die beiden Beispielwochen 
 
 Beim ersten Öffnen erklären schwebende Hinweise die markierten Bedienelemente. Mit **Weiter** und **Zurück** wechselst du den Schritt. **Schließen** beendet die Tour. Du findest **Anleitung** auf der Anmeldeseite und ganz unten im Wochenplan. Je nach Konto und verfügbaren Gerichten siehst du unterschiedliche Hinweise.
 
-Mensaplan übernimmt das helle oder dunkle Design von Android. Wenn du das Design wechseln möchtest, ändere es in den Anzeigeeinstellungen deines Geräts.
+Unter **Konto → Erscheinungsbild** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät und ist auch unten im Wochenplan und auf der Anmeldeseite erreichbar.
 
 ## Ansichten aus der Offline-Demo
 

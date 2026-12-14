@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -41,7 +42,18 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme(
+            val dark = when (model.appearance) {
+                Appearance.SYSTEM -> isSystemInDarkTheme()
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+            }
+            LaunchedEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            MaterialTheme(colorScheme = if (dark) darkColorScheme(
                 primary = Color(0xFFA3D3FA), onPrimary = Color(0xFF10344D),
                 onSurface = Color(0xFFE6F2FC), onBackground = Color(0xFFE6F2FC),
                 onSurfaceVariant = Color(0xFFB4CCDE), outlineVariant = Color(0xFF334B60),
@@ -136,6 +148,7 @@ private fun Login(vm: PlanModel, guide: Tour) {
             Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        AppearanceButton(vm)
         if (privacy) AlertDialog(onDismissRequest = { privacy = false },
             title = { Text("Datenschutz") },
             text = { Text("Die App sendet Anmeldedaten und bestätigte Änderungen direkt über HTTPS an meinIBS. Es gibt keine Analyse- oder Werbedienste. Die Offline-Demo sendet keine Daten.\n\nMit „Angemeldet bleiben“ speichert die App die Zugangsdaten verschlüsselt mit dem Android Keystore und meldet dich beim Laden des Plans automatisch an. Abmelden entfernt die gespeicherten Zugangsdaten. Wer Zugriff auf das entsperrte Gerät hat, kann zwischen angemeldeten Konten wechseln und den zuletzt gespeicherten Plan offline lesen.\n\nPläne, Guthaben und Einstellungen liegen im privaten App-Speicher. Zum Löschen unter Konto die Löschoption wählen und das aktive Konto abmelden. Die Daten bei meinIBS bleiben erhalten.",
@@ -270,7 +283,12 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         }
                     }
                 }
-                item { TextButton({ guide.move(0) }) { Text("Anleitung") } }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton({ guide.move(0) }) { Text("Anleitung") }
+                        AppearanceButton(vm)
+                    }
+                }
                 item { Text("Mensaplan " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
                     style = MaterialTheme.typography.bodySmall) }
             }

@@ -1,0 +1,1 @@
+Erste Ausgabe von Mensaplan für Android. Wochenpläne und Guthaben abrufen, Essen bestellen, umbuchen oder stornieren. Mit mehreren Konten, Favoriten, Archivimport, Offline-Ansicht und einer Demo ohne Anmeldung.

@@ -1,0 +1,9 @@
+# Hinweise zu Lizenzen
+
+Mensaplan für Android einschließlich der eigenen Vektorgrafiken und der aus dem Web-Projekt übernommenen Illustrationen und Menüregeln wird unter GPL-3.0-or-later bereitgestellt. Siehe LICENSE.
+
+Die Bibliotheken für AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines, kotlinx.serialization, OkHttp, Okio, Guava ListenableFuture, JetBrains Annotations und JSpecify werden unter Apache-2.0 verwendet. Ebenso der Gradle Wrapper als Build-Werkzeug. Die genauen Laufzeitkomponenten des ersten Builds sind in DEPENDENCIES.txt verzeichnet. Der Lizenztext steht in LICENSES/Apache-2.0.txt.
+
+OkHttp enthält eine kompilierte Public Suffix List unter MPL-2.0. Herkunft und Quellfassung sind im NOTICE der Bibliothek und unter https://publicsuffix.org/list/public_suffix_list.dat angegeben. Siehe LICENSES/MPL-2.0.txt. In den Bibliotheken enthaltene weitere Hinweise gelten unverändert.
+
+Die Emoji-Zeichen der App werden von Android dargestellt. Mensaplan ist kein offizielles Produkt des Portalbetreibers.

@@ -1,0 +1,36 @@
+# Mensaplan
+
+**Wochenplan, Bestellungen und Guthaben für meinIBS auf Android.** Mensaplan ist ein unabhängiger Client für Android ab 8.0. Er verbindet sich direkt mit meinIBS. Es ist kein eigener Server nötig.
+
+[Datenschutz](PRIVACY.md) · [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Build und Veröffentlichung](RELEASE.md) · [Lizenz](LICENSE)
+
+## Ausprobieren
+
+Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die Beispielwoche enthält ausschließlich erfundene Gerichte und Buchungen. Du kannst filtern, Herzen vergeben und Symbole ändern. Die Demo kontaktiert kein Portal und kann keine Bestellung auslösen.
+
+## Im Alltag
+
+- **Planen.** Wische nach links oder rechts, nutze die Pfeile oder springe mit „Heute“ zurück. Samstags und sonntags öffnet sich standardmäßig die Folgewoche. „Nur gebucht“ und „Dienstag anzeigen“ gelten pro Konto.
+- **Gerichte erkennen.** Tippe auf das Herz für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
+- **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei einem unklaren Ergebnis zuerst im Portal nachsehen.
+- **Konten wechseln.** Tippe auf den Namen neben „Mensaplan“ oder auf „Konto“. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
+- **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.
+- **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto.
+
+## Grenzen
+
+Die App verwendet die interne Schnittstelle von meinIBS. Einrichtungen und Kontotypen können abweichen. Mehrfachbestellungen und nicht eindeutig zuordenbare Menüs sind für Änderungen gesperrt. Bewertungen und eigene Symbole bleiben auf dem Gerät. Eine Übernahme aus der Datenbank der Web-App ist nicht enthalten.
+
+## Entwicklung
+
+Mit JDK 17, Android SDK Platform 35, Build Tools 35.0.0 und gesetztem `ANDROID_HOME` im Projektverzeichnis ausführen
+
+```sh
+./gradlew testDebugUnitTest checkFdroidMetadata assembleDebug
+```
+
+Der erste Build lädt Abhängigkeiten. Zugangsdaten sind dafür nicht erforderlich. Unter Linux kann `./testen.sh NAME_DES_AVD` die gebaute Debug-App im gewünschten Emulator öffnen.
+
+## Lizenz
+
+Der eigene Quellcode, die Menüillustrationen und das App-Symbol stehen unter [GPL-3.0-or-later](LICENSE). Die App wird ohne Gewährleistung bereitgestellt. Für externe Komponenten gelten deren eigene [Lizenzhinweise](NOTICE.md).

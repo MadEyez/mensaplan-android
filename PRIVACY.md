@@ -1,0 +1,24 @@
+# Datenschutz in Mensaplan
+
+## Datenübertragung
+
+Die Offline-Demo benötigt keine Anmeldung. Im Echtbetrieb kommuniziert die App über HTTPS direkt mit meinIBS. Zur Anmeldung sendet sie den eingegebenen Benutzernamen und das Passwort. Danach verwendet sie ein Sitzungstoken. Beim Abruf übermittelt sie die Kalenderwoche, bei einer bestätigten Änderung das Datum und die gewählte Menülinie. Der Dienst verarbeitet diese Anfragen nach seinen eigenen Bedingungen.
+
+Es gibt keinen eigenen Vermittlungsserver, keine Werbung, keine Analyse- oder Absturzmeldedienste und keine Kontakt- oder Standortabfragen.
+
+## Auf dem Gerät
+
+Wochenpläne einschließlich Buchungsstatus, Menüangaben, Guthaben und Abrufzeit, Importfortschritt, Filter, lokale Anzeigenamen, Bewertungen und Symbole werden pro Anmeldekennung im privaten App-Speicher abgelegt. Die Zuordnung erfolgt über einen Hash der Kennung. Diese lokalen Einstellungen und Pläne sind nicht zusätzlich von der App verschlüsselt. Der zuletzt gespeicherte Plan kann auch nach Prozessende offline sichtbar sein.
+
+Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeicher. Nur wenn du „Angemeldet bleiben“ aktivierst, speichert die App Benutzername und Passwort mit AES-GCM verschlüsselt. Der Schlüssel liegt im Android Keystore. So kann die App die Sitzung beim Laden von Daten erneuern. Bestellaktionen werden nicht automatisch wiederholt. App-Daten sind von Android-Backups ausgeschlossen.
+
+Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
+
+## Löschen
+
+- „Automatische Anmeldung deaktivieren“ entfernt die gespeicherten Zugangsdaten des Kontos. Die aktuelle Sitzung bleibt aktiv.
+- „Aktives Konto abmelden“ beendet die Sitzung und entfernt die gespeicherten Anmeldedaten. Die zusätzliche Löschoption entfernt auch den lokalen Plan, das Archiv und die Einstellungen dieses Kontos.
+- „Alle Konten abmelden“ beendet alle Sitzungen und entfernt die gespeicherten Anmeldedaten. Lokale Archive bleiben erhalten.
+- Über die Android-App-Einstellungen kannst du den gesamten lokalen Speicher von Mensaplan löschen.
+
+Keine dieser Aktionen storniert eine Bestellung oder löscht Daten beim Portal. Teile bei Fehlermeldungen keine Anmeldedaten, Portalantworten oder Screenshots mit persönlichen Angaben.

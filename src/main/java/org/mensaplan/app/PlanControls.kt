@@ -1,0 +1,175 @@
+package org.mensaplan.app
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+
+internal data class WeekLinks(val previous: LocalDate?, val next: LocalDate?)
+
+internal fun weekLinks(start: LocalDate, online: Boolean, saved: List<LocalDate>) =
+    if (online) WeekLinks(start.minusWeeks(1), start.plusWeeks(1))
+    else WeekLinks(saved.lastOrNull { it < start }, saved.firstOrNull { it > start })
+
+internal fun Modifier.weekSwipe(links: WeekLinks, enabled: Boolean, load: (LocalDate) -> Unit): Modifier =
+    if (!enabled) this else pointerInput(links) {
+        val threshold = 72.dp.toPx()
+        var distance = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { distance = 0f },
+            onDragEnd = {
+                if (distance > threshold) links.previous?.let(load)
+                if (distance < -threshold) links.next?.let(load)
+            }
+        ) { change, delta ->
+            change.consume()
+            distance += delta
+        }
+    }
+
+@Composable
+internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, load: (LocalDate) -> Unit) {
+    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            WeekArrow("‹", "Vorherige Woche", links.previous, enabled, load)
+            AnimatedContent(start, Modifier.weight(1f), transitionSpec = {
+                val direction = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(tween(190)) { direction * it / 3 } + fadeIn(tween(180))) togetherWith
+                    (slideOutHorizontally(tween(150)) { -direction * it / 3 } + fadeOut(tween(120)))
+            }, label = "Kalenderwoche") { date ->
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(date.range().substringBefore(" · "), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(date.range().substringAfter(" · "), style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center)
+                }
+            }
+            WeekArrow("›", "Nächste Woche", links.next, enabled, load)
+        }
+    }
+}
+
+@Composable
+private fun WeekArrow(symbol: String, description: String, date: LocalDate?, enabled: Boolean, load: (LocalDate) -> Unit) {
+    IconButton({ date?.let(load) }, enabled = enabled && date != null,
+        modifier = Modifier.semantics { contentDescription = description }) {
+        Text(symbol, fontSize = 30.sp, lineHeight = 32.sp)
+    }
+}
+
+@Composable
+internal fun PlanFilter(label: String, selected: Boolean, toggle: () -> Unit) {
+    FilterChip(selected, toggle, shape = CircleShape, label = {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AnimatedVisibility(selected, enter = expandHorizontally() + fadeIn(),
+                exit = shrinkHorizontally() + fadeOut()) {
+                Text("✓ ", fontWeight = FontWeight.Bold)
+            }
+            Text(label)
+        }
+    })
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun Accounts(vm: PlanModel, close: () -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    var alias by remember { mutableStateOf(vm.preference("alias")) }
+    var logoutAll by remember { mutableStateOf<Boolean?>(null) }
+    val others = vm.users.filter { it != vm.user }
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Konten", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Initial(vm.headerName)
+                    Column(Modifier.weight(1f)) {
+                        Text("Aktives Konto", style = MaterialTheme.typography.labelMedium)
+                        Text(vm.accountLabel, style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text("✓", fontSize = 20.sp)
+                }
+            }
+            others.forEach { name ->
+                val label = vm.switchLabel(name)
+                Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Konto wechseln") {
+                    close()
+                    vm.switchTo(name)
+                }.padding(horizontal = 14.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Initial(label)
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text("›", fontSize = 24.sp)
+                }
+            }
+            OutlinedButton({ close(); vm.loginScreen = true; vm.notice = "" }, Modifier.fillMaxWidth()) {
+                Text("+  Weiteres Konto anmelden")
+            }
+            HorizontalDivider()
+            TextButton({ editing = !editing }) { Text(if (editing) "Bearbeitung schließen" else "Anzeigenamen ändern") }
+            AnimatedVisibility(editing) {
+                Column {
+                    OutlinedTextField(alias, { alias = it.take(32) }, Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text("Anzeigename auf diesem Gerät") },
+                        supportingText = { Text("Leer lassen für den Namen aus meinIBS.") })
+                    Button({ vm.put("alias", alias.trim()); editing = false },
+                        enabled = alias.trim() != vm.preference("alias")) { Text("Speichern") }
+                }
+            }
+            if (vm.remembered) {
+                TextButton({ vm.forget(); close() }) { Text("Automatische Anmeldung deaktivieren") }
+            } else if (vm.online) {
+                TextButton({ close(); vm.loginScreen = true }) { Text("Für automatische Anmeldung erneut anmelden") }
+            }
+            HorizontalDivider()
+            TextButton({ logoutAll = false }) { Text("Aktives Konto abmelden", color = MaterialTheme.colorScheme.error) }
+            if (others.isNotEmpty()) TextButton({ logoutAll = true }) { Text("Alle Konten abmelden") }
+        }
+    }
+    logoutAll?.let { all ->
+        var erase by remember { mutableStateOf(false) }
+        AlertDialog(onDismissRequest = { logoutAll = null },
+            title = { Text(if (all) "Alle Konten abmelden?" else "Konto abmelden?") },
+            text = { Column {
+                if (!all) Text(vm.accountLabel, style = MaterialTheme.typography.titleMedium)
+                Text(if (erase) "Anmeldedaten, Archiv und Bewertungen dieses Kontos werden auf diesem Gerät gelöscht."
+                    else "Gespeicherte Anmeldedaten werden entfernt. Das Archiv bleibt auf diesem Gerät erhalten.")
+                if (!all) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(erase, { erase = it })
+                    Text("Auch Pläne und Bewertungen dieses Kontos löschen")
+                }
+            } },
+            confirmButton = { TextButton({ close(); vm.logout(erase, all) }) {
+                Text(if (erase) "Löschen und abmelden" else "Abmelden", color = MaterialTheme.colorScheme.error)
+            } },
+            dismissButton = { TextButton({ logoutAll = null }) { Text("Abbrechen") } })
+    }
+}
+
+@Composable
+private fun Initial(label: String) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+            Text(label.take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}

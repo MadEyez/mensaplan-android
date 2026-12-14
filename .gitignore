@@ -1,0 +1,25 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+*.iml
+*.jks
+*.keystore
+.env
+
+# Lokale Schlüssel und Ausgaben
+*.p12
+*.pem
+*.key
+key.properties
+keystore.properties
+.env.*
+*.apk
+*.aab
+*.apks
+*.idsig
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof

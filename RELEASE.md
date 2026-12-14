@@ -36,7 +36,9 @@ Die unsignierte Ausgabe liegt in `build/outputs/apk/release/Mensaplan-release-un
 
 ## GitHub und Signatur
 
-Die Datei `Mensaplan-1.0.4.apk` für GitHub mit Android Build Tools 35.0.0 lokal signieren. Die APK vor der Signatur nicht neu packen. Keine Schlüssel oder Passwörter in Git, CI-Protokolle oder Release-Dateien aufnehmen.
+Pro Release genau eine signierte APK unter `Mensaplan-<Version>.apk` veröffentlichen. GitHub und F-Droid verwenden dieselbe Datei. Die folgenden Befehle zeigen Version 1.0.4 mit Android Build Tools 35.0.0. Für spätere Releases die Version anpassen.
+
+Beim Signieren mit `--alignment-preserved true` die ZIP-Ausrichtung beibehalten. Andernfalls kann die F-Droid-Signaturübernahme selbst bei identischen unsignierten Builds fehlschlagen. Die APK vor der Signatur nicht neu packen. Keine Schlüssel oder Passwörter in Git, CI-Protokolle oder Release-Dateien aufnehmen.
 
 ```sh
 tools="$ANDROID_HOME/build-tools/35.0.0"
@@ -44,7 +46,7 @@ apk=build/outputs/apk/release/Mensaplan-release-unsigned.apk
 out=build/distributions/Mensaplan-1.0.4.apk
 mkdir -p build/distributions
 "$tools/zipalign" -c -P 16 4 "$apk"
-"$tools/apksigner" sign --ks "$KEYSTORE" --ks-key-alias mensaplan --v4-signing-enabled false --out "$out" "$apk"
+"$tools/apksigner" sign --ks "$KEYSTORE" --ks-key-alias mensaplan --alignment-preserved true --v4-signing-enabled false --out "$out" "$apk"
 "$tools/apksigner" verify --verbose --print-certs "$out"
 (cd build/distributions && sha256sum Mensaplan-1.0.4.apk > Mensaplan-1.0.4.apk.sha256)
 ```
@@ -94,12 +96,12 @@ Builds:
 
 AllowedAPKSigningKeys: ef465b73ed9beac8cd5ff4b3d40a4902b60a8f44e147e3f161d5d851ebbbc415
 
-AutoUpdateMode: None
-UpdateCheckMode: None
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 CurrentVersion: 1.0.4
 CurrentVersionCode: 16
 ```
 
-Im Fork `fdroid lint org.mensaplan.app` und `fdroid build -v -l org.mensaplan.app:16` prüfen. Erst nach erfolgreicher Pipeline den Merge Request stellen. Die Versionspflege ist manuell. Bei jeder neuen Version den Build, den Commit und die beiden CurrentVersion-Felder aktualisieren.
+Im Fork die Datei mit `fdroid rewritemeta org.mensaplan.app` im Format der aktuellen F-Droid-CI speichern. Der Formatierer kann ein Leerzeichen nach `Binaries:` vor dem Zeilenumbruch setzen. Anschließend `fdroid lint org.mensaplan.app` und `fdroid build -v -l org.mensaplan.app:16` prüfen. Erst nach erfolgreicher Pipeline den Merge Request stellen. Die automatische Aktualisierung berücksichtigt stabile Tags wie `v1.0.5`. Dazu den Versionscode erhöhen, die neue Version im Gradle-Projekt und in beiden Changelogs pflegen und die signierte APK zum Tag bereitstellen.
 
 [Build-Metadaten](https://f-droid.org/en/docs/Build_Metadata_Reference/) · [Kennzeichnungen](https://f-droid.org/en/docs/Anti-Features/)

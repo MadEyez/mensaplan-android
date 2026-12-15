@@ -83,7 +83,9 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold { padding ->
                     Column(Modifier.padding(padding).imePadding().fillMaxSize().padding(horizontal = 16.dp)) {
-                        if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Box(Modifier.fillMaxWidth().height(4.dp)) {
+                            if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
                         if (model.progress.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(model.progress, Modifier.weight(1f))
                             TextButton({ model.stop = true }) { Text("Anhalten") }
@@ -287,7 +289,11 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                 items(days.keys.toList(), key = { it }) { date ->
                     val day = LocalDate.parse(date)
                     val rows = days.getValue(date)
-                    val visible = rows.filter { !booked || it.booked || it.delivered }
+                    // Student mode clears ordering flags, so check availability on the original rows.
+                    val lines = source?.day(date).orEmpty().filter {
+                        source != null && source.showMeal(it, booked, vm.sample)
+                    }.map { it.line }
+                    val visible = rows.filter { it.line in lines }
                     Card(Modifier.fillMaxWidth().animateItem().animateContentSize(tween(190)), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -299,10 +305,12 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                                     style = MaterialTheme.typography.labelLarge)
                             }
                             rows.map { it.message }.filter { it.isNotBlank() }.distinct().forEach { Text(it) }
-                            if (visible.isEmpty()) Text(if (vm.sample && date == "2026-05-01") "Tag der Arbeit · Mensa geschlossen" else "Keine Bestellung")
+                            if (visible.isEmpty()) Text(if (vm.sample && date == "2026-05-01") "Tag der Arbeit · Mensa geschlossen" else if (booked) "Keine Bestellung" else "Kein Essen buchbar")
                             visible.forEachIndexed { index, meal ->
                                 if (index > 0) HorizontalDivider()
-                                Dish(vm, meal, active, tour)
+                                if (meal.placeholder) {
+                                    Text(if (meal.delivered) "Essen geliefert" else "Essen gebucht")
+                                } else Dish(vm, meal, active, tour)
                             }
                         }
                     }

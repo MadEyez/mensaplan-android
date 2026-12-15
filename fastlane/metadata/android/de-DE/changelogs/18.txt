@@ -1,0 +1,1 @@
+Der Ladebalken verschiebt den Plan nicht mehr. Die Kontooptionen sind übersichtlicher gruppiert. Nicht buchbare Gerichte werden ausgeblendet. Bestellungen und gelieferte Gerichte bleiben sichtbar.

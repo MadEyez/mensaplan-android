@@ -35,7 +35,7 @@ internal enum class Tip(val title: String, val body: String) {
 
 internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
     private val meals = if (step < 0 || vm.loginScreen) emptyList() else vm.week?.meals.orEmpty().filter {
-        !it.placeholder && (vm.preference("booked") != "true" || it.booked || it.delivered) &&
+        !it.placeholder && (vm.week?.showMeal(it, vm.preference("booked") == "true", vm.sample) == true) &&
             (vm.preference("tuesday") != "false" || LocalDate.parse(it.date).dayOfWeek != DayOfWeek.TUESDAY)
     }
     val dish = meals.firstOrNull()

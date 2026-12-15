@@ -115,16 +115,8 @@ internal fun Accounts(
             HorizontalDivider()
             TextButton({ close(); openArchive() }) { Text("Archiv") }
             if (!vm.student) TextButton({ close(); startGuide() }) { Text("Anleitung") }
-            TextButton({
-                if (vm.student) vm.disableStudentMode(close) else changeMode = true
-            }, enabled = !vm.busy) {
-                Text(when {
-                    vm.student -> "Schülermodus deaktivieren"
-                    vm.hasPin -> "Schülermodus aktivieren"
-                    else -> "Schülermodus einrichten"
-                })
-            }
-            AppearanceButton(vm)
+            HorizontalDivider()
+            Text("Einstellungen", style = MaterialTheme.typography.titleMedium)
             TextButton({ editing = !editing }) { Text(if (editing) "Bearbeitung schließen" else "Anzeigenamen ändern") }
             AnimatedVisibility(editing) {
                 Column {
@@ -135,6 +127,18 @@ internal fun Accounts(
                         enabled = alias.trim() != vm.preference("alias")) { Text("Speichern") }
                 }
             }
+            AppearanceButton(vm)
+            HorizontalDivider()
+            Text("Zugriff und Anmeldung", style = MaterialTheme.typography.titleMedium)
+            TextButton({
+                if (vm.student) vm.disableStudentMode(close) else changeMode = true
+            }, enabled = !vm.busy) {
+                Text(when {
+                    vm.student -> "Schülermodus deaktivieren"
+                    vm.hasPin -> "Schülermodus aktivieren"
+                    else -> "Schülermodus einrichten"
+                })
+            }
             if (vm.remembered) {
                 TextButton({ vm.forget(); close() }) { Text("Automatische Anmeldung deaktivieren") }
             } else if (vm.online) {
@@ -142,7 +146,7 @@ internal fun Accounts(
             }
             HorizontalDivider()
             TextButton({ logoutAll = false }) { Text("Aktives Konto abmelden", color = MaterialTheme.colorScheme.error) }
-            if (others.isNotEmpty()) TextButton({ logoutAll = true }) { Text("Alle Konten abmelden") }
+            if (others.isNotEmpty()) TextButton({ logoutAll = true }) { Text("Alle Konten abmelden", color = MaterialTheme.colorScheme.error) }
         }
     }
     if (changeMode) StudentPinDialog(vm, accountAccess = false, dismiss = { changeMode = false }, success = close)

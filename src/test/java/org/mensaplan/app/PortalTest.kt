@@ -8,6 +8,17 @@ import org.junit.Test
 
 class PortalTest {
     private val start = monday(today()).plusWeeks(1)
+    @Test fun menuVisibility() {
+        val meal = Meal(start.toString(), "1", "Suppe", false, open = true)
+        val closed = meal.copy(line = "2", title = "Salat", open = false, quantity = 0)
+        val placeholder = meal.copy(line = "3", title = "Essen für Menülinie 3", quantity = 0)
+        val week = Week(start.toString(), listOf(meal, closed, placeholder))
+        assertEquals(listOf(meal), week.meals.filter { week.showMeal(it, false, false) })
+        assertFalse(week.showMeal(meal, true, false))
+        assertTrue(week.showMeal(placeholder.copy(booked = true), true, false))
+        assertTrue(week.showMeal(closed.copy(reason = "Bestellung geliefert"), true, false))
+    }
+
     private fun body(selected: Int) = """{"prepaidSaldo":12.5,"orderPlaceholder":[""" +
         (1..2).joinToString(",") { n ->
             """{"serviceDay":"${start}T00:00:00+02:00","menuLine":"MENU_$n","menuName":"Essen $n",

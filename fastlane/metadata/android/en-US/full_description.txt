@@ -1,5 +1,6 @@
 Mensaplan is an unofficial Android client for meinIBS. The app interface is in German. Try two weeks of sample menus in the offline demo without signing in.
 
+• The menu shows available meals and existing orders. A short message marks days with no meals available.
 • Swipe between weeks, check your balance and filter the menu to show only your orders.
 • Order, change or cancel meals. Review the account, date and meal before confirming.
 • Use student mode to view meals and orders without balances or prices. A five-digit PIN protects the account menu and prevents changes to orders.

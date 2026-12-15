@@ -39,6 +39,10 @@ data class Week(val start: String, val meals: List<Meal>, val balance: String? =
     }
 }
 
+internal fun Week.showMeal(meal: Meal, bookedOnly: Boolean, sample: Boolean) =
+    meal.booked || meal.delivered || (!bookedOnly && !meal.placeholder &&
+        (if (sample) meal.reason.isBlank() else action(meal) != null))
+
 fun Week.action(target: Meal, now: LocalDate = today()): String? {
     val rows = day(target.date)
     if (target !in rows || LocalDate.parse(target.date) < now ||

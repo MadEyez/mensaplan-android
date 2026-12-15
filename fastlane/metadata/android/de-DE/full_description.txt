@@ -1,5 +1,6 @@
 Was gibt es diese Woche zu essen? Mensaplan zeigt dir die Gerichte deiner Einrichtung, deine Bestellungen und dein Guthaben. Wische zur nächsten Woche oder lass dir nur gebuchte Gerichte anzeigen.
 
+• Der Plan zeigt buchbare Gerichte und deine bisherigen Bestellungen. An Tagen ohne Angebot siehst du einen Hinweis.
 • Bestellen, umbuchen und stornieren. Vor der Bestätigung siehst du Konto, Datum und Gericht.
 • Im Schülermodus den Plan und gebuchte Gerichte ohne Guthaben oder Preise ansehen. Eine fünfstellige PIN schützt das Kontomenü und verhindert Änderungen an Bestellungen.
 • Mehrere Konten mit eigenen Anzeigenamen nutzen und zwischen ihnen wechseln.

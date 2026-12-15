@@ -1,0 +1,1 @@
+The loading bar no longer shifts the menu. Account settings are grouped by topic. Unavailable dishes are hidden, while orders and delivered meals remain visible.

@@ -6,28 +6,28 @@
 |---|---|
 | Name | Mensaplan |
 | Paket | `org.mensaplan.app` |
-| Version | `1.0.6` |
-| Versionscode | `18` |
-| Vorgesehener Tag | `v1.0.6` |
+| Version | `1.0.7` |
+| Versionscode | `19` |
+| Vorgesehener Tag | `v1.0.7` |
 | Lizenz | GPL-3.0-or-later |
 | Mindestversion | Android 8.0, API 26 |
 
-Änderungstexte für Version 1.0.6 auf [Deutsch](fastlane/metadata/android/de-DE/changelogs/18.txt) und [Englisch](fastlane/metadata/android/en-US/changelogs/18.txt). Künftig den Versionscode bei jeder Ausgabe erhöhen, die Versionsnummer in `build.gradle.kts` aktualisieren und je öffentlicher Version eine Datei mit dem Versionscode als Namen ergänzen. Alte öffentliche Texte beibehalten.
+Änderungstexte für Version 1.0.7 auf [Deutsch](fastlane/metadata/android/de-DE/changelogs/19.txt) und [Englisch](fastlane/metadata/android/en-US/changelogs/19.txt). Künftig den Versionscode bei jeder Ausgabe erhöhen, die Versionsnummer in `build.gradle.kts` aktualisieren und je öffentlicher Version eine Datei mit dem Versionscode als Namen ergänzen. Alte öffentliche Texte beibehalten.
 
 ## Entwurf für die Versionshinweise
 
-Der Ladebalken hat einen festen Platz. Im Kontomenü sind die Einstellungen und Anmeldeoptionen gruppiert. Der Wochenplan blendet nicht buchbare Gerichte aus und zeigt für Tage ohne Angebot einen Hinweis. Bestellungen und gelieferte Gerichte bleiben sichtbar.
+Technisches Update für reproduzierbare Android-Builds. Der Funktionsumfang bleibt unverändert.
 
 ## Bauen und prüfen
 
 JDK 17, Android SDK Platform 35 und Build Tools 35.0.0 verwenden. Den SDK-Pfad über `ANDROID_HOME` angeben. Der Gradle Wrapper lädt Gradle 8.13 mit festgelegter Prüfsumme. Kein Schlüssel und keine Anmeldung erforderlich.
 
 ```sh
-./gradlew clean check lintRelease checkFdroidMetadata assembleRelease
+./release.sh
 ./gradlew assembleDebug assembleDebugAndroidTest
 ```
 
-Die unsignierte Ausgabe liegt in `build/outputs/apk/release/Mensaplan-release-unsigned.apk`. Die Debug-APK ist ausschließlich zum Testen bestimmt. Für die Gerätetests nur einen leeren Testemulator verbinden und `./gradlew connectedDebugAndroidTest` verwenden. Der Test für das Store-Symbol schreibt eine PNG-Datei in den Cache des Testgeräts.
+Die temporären Vergleichsbuilds werden nach der Prüfung entfernt. Die Debug-APK ist ausschließlich zum Testen bestimmt. Für die Gerätetests nur einen leeren Testemulator verbinden und `./gradlew connectedDebugAndroidTest` verwenden. Der Test für das Store-Symbol schreibt eine PNG-Datei in den Cache des Testgeräts.
 
 ## Vor der Freigabe
 
@@ -40,22 +40,15 @@ Die unsignierte Ausgabe liegt in `build/outputs/apk/release/Mensaplan-release-un
 
 ## GitHub und Signatur
 
-Pro Release genau eine signierte APK unter `Mensaplan-<Version>.apk` veröffentlichen. GitHub und F-Droid verwenden dieselbe Datei. Die folgenden Befehle zeigen Version 1.0.6 mit Android Build Tools 35.0.0. Für spätere Releases die Version anpassen.
-
-Beim Signieren mit `--alignment-preserved true` die ZIP-Ausrichtung beibehalten. Andernfalls kann die F-Droid-Signaturübernahme selbst bei identischen unsignierten Builds fehlschlagen. Die APK vor der Signatur nicht neu packen. Keine Schlüssel oder Passwörter in Git, CI-Protokolle oder Release-Dateien aufnehmen.
+Pro Release genau eine signierte APK unter `Mensaplan-<Version>.apk` veröffentlichen. GitHub und F-Droid verwenden dieselbe Datei. Für jede Veröffentlichung auf einem sauberen Git-Stand den folgenden Befehl ausführen. ANDROID_HOME und KEYSTORE müssen auf das Android-SDK und die externe Schlüsseldatei verweisen.
 
 ```sh
-tools="$ANDROID_HOME/build-tools/35.0.0"
-apk=build/outputs/apk/release/Mensaplan-release-unsigned.apk
-out=build/distributions/Mensaplan-1.0.6.apk
-mkdir -p build/distributions
-"$tools/zipalign" -c -P 16 4 "$apk"
-"$tools/apksigner" sign --ks "$KEYSTORE" --ks-key-alias mensaplan --alignment-preserved true --v4-signing-enabled false --out "$out" "$apk"
-"$tools/apksigner" verify --verbose --print-certs "$out"
-(cd build/distributions && sha256sum Mensaplan-1.0.6.apk > Mensaplan-1.0.6.apk.sha256)
+./release.sh --sign
 ```
 
-Zum Tag `v1.0.6` die signierte APK, ihre Prüfsumme und den Zertifikatsfingerabdruck veröffentlichen. F-Droid kann die Signatur erst nach erfolgreichem [Vergleich mit der veröffentlichten APK](https://f-droid.org/en/docs/Reproducible_Builds/) übernehmen. Der private Schlüssel verbleibt lokal.
+Das Skript baut denselben Commit zweimal in leeren Verzeichnissen ohne Gradle-Build-Cache. Es prüft Tests, Lint, Metadaten, Paket, Version und ZIP-Ausrichtung. Nur bei bytegleichen APKs signiert es mit erhaltener Ausrichtung und prüft das Zertifikat. Das Passwort am Prompt eingeben. Nur die geprüfte Ausgabe unter `build/distributions/` verwenden. Bei einem Fehler die Veröffentlichung abbrechen. Keine APK einer veröffentlichten Version ersetzen.
+
+Den ausgegebenen Commit taggen und die SHA-256-Prüfsumme und den Zertifikatsfingerabdruck im Release-Text angeben. Den Download mit der lokalen Datei vergleichen. Bei offenem F-Droid-MR den bisherigen Build ersetzen und die Pipeline einschließlich APK-Prüfung abwarten.
 
 Eine vorhandene Debug-Installation hat eine andere Signatur. Eine Deinstallation kann lokale Archive und Bewertungen löschen. Vor dem Wechsel sichern und nicht ungefragt deinstallieren.
 - [ ] Für F-Droid mit dem Team die Kennzeichnungen für die Abhängigkeit von meinIBS klären. Den Build aus dem veröffentlichten Quellstand in fdroiddata prüfen.
@@ -66,10 +59,10 @@ Die deutschen und englischen Store-Texte, Screenshots und Versionshinweise stehe
 
 ### Reihenfolge für die erste Veröffentlichung
 
-1. Den freigegebenen Quellstand auf GitHub veröffentlichen. Vor dem Tag prüfen, dass der Commit zum getesteten Build passt. Den Tag `v1.0.6` auf genau diesem Commit anlegen und pushen.
-2. Im öffentlichen [GitHub-Release](https://github.com/MadEyez/mensaplan-android/releases) zum Tag die signierte `Mensaplan-1.0.6.apk`, ihre SHA-256-Datei und den öffentlichen Zertifikatsfingerabdruck anbieten. Die APK muss unter der in Binaries angegebenen Adresse erreichbar sein.
+1. Den freigegebenen Quellstand auf GitHub veröffentlichen. Vor dem Tag prüfen, dass der Commit zum getesteten Build passt. Den Tag `v1.0.7` auf genau diesem Commit anlegen und pushen.
+2. Im öffentlichen [GitHub-Release](https://github.com/MadEyez/mensaplan-android/releases) zum Tag die signierte `Mensaplan-1.0.7.apk`, ihre SHA-256-Prüfsumme im Text und den öffentlichen Zertifikatsfingerabdruck anbieten. Die APK muss unter der in Binaries angegebenen Adresse erreichbar sein.
 3. Die [Aufnahmeregeln](https://f-droid.org/en/docs/Inclusion_Policy/) prüfen. In der Regel werden sechs Monate aktive öffentliche Entwicklung erwartet. Eine Ausnahme etwa bei nachweisbarer Nutzung im Merge Request belegen. Die interne Schnittstelle und die Bindung an meinIBS offenlegen.
-4. Im [fdroiddata-Fork](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md) einen eigenen Branch von master erstellen. Nur die folgende Datei als `metadata/org.mensaplan.app.yml` einreichen. Platzhalter durch die Ausgabe von `git rev-parse 'v1.0.6^{commit}'` ersetzen. Die Fastlane-Dateien bleiben im Android-Projekt. Die Kennzeichnungen sind Vorschläge zur Prüfung durch das F-Droid-Team.
+4. Im [fdroiddata-Fork](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md) einen eigenen Branch von master erstellen. Nur die folgende Datei als `metadata/org.mensaplan.app.yml` einreichen. Platzhalter durch die Ausgabe von `git rev-parse 'v1.0.7^{commit}'` ersetzen. Die Fastlane-Dateien bleiben im Android-Projekt. Die Kennzeichnungen sind Vorschläge zur Prüfung durch das F-Droid-Team.
 
 ```yaml
 AntiFeatures:
@@ -92,8 +85,8 @@ Repo: https://github.com/MadEyez/mensaplan-android.git
 Binaries: https://github.com/MadEyez/mensaplan-android/releases/download/v%v/Mensaplan-%v.apk
 
 Builds:
-  - versionName: 1.0.6
-    versionCode: 18
+  - versionName: 1.0.7
+    versionCode: 19
     commit: <Commit des Release-Tags>
     gradle:
       - yes
@@ -102,10 +95,10 @@ AllowedAPKSigningKeys: ef465b73ed9beac8cd5ff4b3d40a4902b60a8f44e147e3f161d5d851e
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 1.0.6
-CurrentVersionCode: 18
+CurrentVersion: 1.0.7
+CurrentVersionCode: 19
 ```
 
-Im Fork die Datei mit `fdroid rewritemeta org.mensaplan.app` im Format der aktuellen F-Droid-CI speichern. Der Formatierer kann ein Leerzeichen nach `Binaries:` vor dem Zeilenumbruch setzen. Anschließend `fdroid lint org.mensaplan.app` und `fdroid build -v -l org.mensaplan.app:18` prüfen. Erst nach erfolgreicher Pipeline den Merge Request stellen. Die automatische Aktualisierung berücksichtigt stabile Tags wie `v1.0.6`. Dazu den Versionscode erhöhen, die neue Version im Gradle-Projekt und in beiden Changelogs pflegen und die signierte APK zum Tag bereitstellen.
+Im Fork die Datei mit `fdroid rewritemeta org.mensaplan.app` im Format der aktuellen F-Droid-CI speichern. Der Formatierer kann ein Leerzeichen nach `Binaries:` vor dem Zeilenumbruch setzen. Anschließend `fdroid lint org.mensaplan.app` und `fdroid build -v -l org.mensaplan.app:19` prüfen. Erst nach erfolgreicher Pipeline den Merge Request stellen. Die automatische Aktualisierung berücksichtigt stabile Tags wie `v1.0.7`. Dazu den Versionscode erhöhen, die neue Version im Gradle-Projekt und in beiden Changelogs pflegen und die signierte APK zum Tag bereitstellen.
 
 [Build-Metadaten](https://f-droid.org/en/docs/Build_Metadata_Reference/) · [Kennzeichnungen](https://f-droid.org/en/docs/Anti-Features/)

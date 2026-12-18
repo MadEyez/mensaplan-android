@@ -1,0 +1,1 @@
+Maintenance release for reproducible Android builds. No changes to app features.

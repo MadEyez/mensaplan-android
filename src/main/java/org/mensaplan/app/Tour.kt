@@ -16,7 +16,6 @@ import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import java.time.DayOfWeek
 import java.time.LocalDate
 
 internal enum class Tip(val title: String, val body: String) {
@@ -25,18 +24,19 @@ internal enum class Tip(val title: String, val body: String) {
     Demo("Erst ausprobieren", "In der Offline-Demo kannst du ohne Anmeldung durch zwei Wochen blättern und Gerichte bewerten."),
     Account("Dein Konto", "Unter „Konto“ findest du das Archiv, den Schülermodus, das Erscheinungsbild und diese Anleitung."),
     Balance("Dein Guthaben", "Dein Guthaben steht links neben „Konto“ und bleibt beim Scrollen sichtbar. Bei gespeicherten Plänen gilt der Betrag vom letzten Abruf."),
-    Student("Schülermodus", "Unter „Konto“ legst du eine fünfstellige PIN fest. Das Schloss zeigt an, dass Bestellungen gesperrt und Geldbeträge ausgeblendet sind. Favoriten und Symbole kannst du weiter ändern. Zum Ausschalten öffnest du „Konto“ mit der PIN und wählst „Schülermodus deaktivieren“."),
+    Student("Schülermodus", "Unter „Konto“ legst du eine fünfstellige PIN fest. Das Schloss zeigt an, dass Bestellungen gesperrt und Geldbeträge ausgeblendet sind. Favoriten und Symbole kannst du weiter ändern. Nach einem App-Wechsel brauchst du für „Konto“ wieder die PIN."),
     Week("Wochen wechseln", "Wische nach links für die nächste Woche oder nach rechts für die vorige. Der Plan folgt deinem Finger."),
-    Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Dienstag kannst du separat ein- und ausblenden."),
+    Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Unter „Wochentage“ wählst du die Tage für dieses Konto. Ausgeblendete Bestellungen bleiben bestehen."),
     Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern. Das kleine Kennzeichen verrät zum Beispiel, ob ein Gericht vegetarisch ist."),
     Heart("Gerichte bewerten", "Tippe auf das Herz, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
     Order("Bestellen und stornieren", "Prüfe Konto und Datum im Dialog. Erst nach deiner Bestätigung wird die Änderung gesendet.")
 }
 
 internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
+    private val weekdays = if (vm.loginScreen) emptySet() else vm.visibleWeekdays()
     private val meals = if (step < 0 || vm.loginScreen) emptyList() else vm.week?.meals.orEmpty().filter {
         !it.placeholder && (vm.week?.showMeal(it, vm.preference("booked") == "true", vm.sample) == true) &&
-            (vm.preference("tuesday") != "false" || LocalDate.parse(it.date).dayOfWeek != DayOfWeek.TUESDAY)
+            LocalDate.parse(it.date).dayOfWeek in weekdays
     }
     val dish = meals.firstOrNull()
     val order = if (vm.online && vm.live) meals.firstOrNull { vm.week?.action(it) != null } else null

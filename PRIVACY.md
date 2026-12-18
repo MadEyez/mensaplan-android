@@ -8,13 +8,13 @@ Es gibt keinen eigenen Vermittlungsserver, keine Werbung, keine Analyse- oder Ab
 
 ## Auf dem Gerät
 
-Wochenpläne einschließlich Buchungsstatus, Menüangaben, Guthaben und Abrufzeit, Importfortschritt, Filter, lokale Anzeigenamen, Bewertungen und Symbole werden pro Anmeldekennung im privaten App-Speicher abgelegt. Die Zuordnung erfolgt über einen Hash der Kennung. Diese lokalen Einstellungen und Pläne sind nicht zusätzlich von der App verschlüsselt. Der zuletzt gespeicherte Plan kann auch nach Prozessende offline sichtbar sein.
+Wochenpläne einschließlich Buchungsstatus, Menüangaben, Guthaben und Abrufzeit, Importfortschritt, Filter einschließlich der gewählten Wochentage, lokale Anzeigenamen, Bewertungen und Symbole werden pro Anmeldekennung im privaten App-Speicher abgelegt. Die Zuordnung erfolgt über einen Hash der Kennung. Diese lokalen Einstellungen und Pläne sind nicht zusätzlich von der App verschlüsselt. Der zuletzt gespeicherte Plan kann auch nach Prozessende offline sichtbar sein.
 
 Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeicher. Nur wenn du „Angemeldet bleiben“ aktivierst, speichert die App Benutzername und Passwort mit AES-GCM verschlüsselt. Der Schlüssel liegt im Android Keystore. So kann die App die Sitzung beim Laden von Daten erneuern. Bestellaktionen werden nicht automatisch wiederholt. App-Daten sind von Android-Backups ausgeschlossen.
 
 Die Designauswahl und der Status der Anleitung werden lokal und unabhängig vom Konto gespeichert.
 
-Die PIN für den Schülermodus wird separat mit AES-GCM und einem Schlüssel im Android Keystore verschlüsselt. PIN und Modus bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Der Modus blendet Finanzangaben aus, sie bleiben im lokalen Wochenplan gespeichert.
+Wenn der Schülermodus aktiv ist, sperrt sich das Kontomenü beim Verlassen der App wieder. Die PIN für den Schülermodus wird separat mit AES-GCM und einem Schlüssel im Android Keystore verschlüsselt. PIN und Modus bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Der Modus blendet Finanzangaben aus, sie bleiben im lokalen Wochenplan gespeichert.
 
 Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und bei ausgeschaltetem Schülermodus verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
 

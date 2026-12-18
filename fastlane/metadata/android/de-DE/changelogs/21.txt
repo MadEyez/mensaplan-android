@@ -1,0 +1,4 @@
+• Wähle die sichtbaren Wochentage für jedes Konto. Deine bisherige Dienstagseinstellung bleibt erhalten.
+• Im Schülermodus sperrt sich das Kontomenü beim Verlassen der App wieder.
+• Nach der Demo kommst du zurück zum vorherigen Offline-Plan.
+• Bei großer Schrift steht der Name unter dem Titel.

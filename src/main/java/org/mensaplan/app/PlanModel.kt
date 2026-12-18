@@ -61,9 +61,17 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     private val pins = LoginVault(app, "student-pin-v1")
     internal var student by mutableStateOf(settings.getBoolean("student", false))
         private set
+    internal var accessGeneration by mutableIntStateOf(0)
+        private set
+
+    internal fun lockStudentAccess() {
+        if (student) accessGeneration++
+    }
+
     internal val hasPin get() = student || pins.contains("student")
 
     internal fun verifyStudentPin(pin: String, confirmation: String, accountAccess: Boolean, done: (String?) -> Unit) = runTask {
+        val generation = accessGeneration
         val configured = accountAccess || hasPin
         if (student != accountAccess) return@runTask done("Bitte das Kontomenü erneut öffnen.")
         val error = withContext(Dispatchers.IO) {
@@ -83,7 +91,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
             icons = null
             student = true
         }
-        done(error)
+        if (generation == accessGeneration) done(error)
     }
 
     // The account sheet is only composed after PIN verification while student mode is on.
@@ -246,8 +254,12 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         setup = !student && preference("configured").isEmpty()
         fetch(initialWeek(today()))
     }
+    private data class OfflinePlan(val account: String?, val week: Week?)
+    private var beforeDemo: OfflinePlan? = null
+
     fun demoMode() {
-        if (sessions.users.isNotEmpty()) return
+        if (busy || sample || sessions.users.isNotEmpty()) return
+        beforeDemo = OfflinePlan(account, week)
         account = "demo"
         week = demo
         live = false
@@ -255,6 +267,22 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         loginScreen = false
         notice = ""
     }
+    // A demo is temporary. Keep the saved account and its selected offline week.
+    fun exitDemo() {
+        if (!sample || busy) return
+        val previous = beforeDemo
+        beforeDemo = null
+        account = previous?.account
+        week = previous?.week
+        loginScreen = true
+        live = false
+        online = false
+        notice = ""
+        confirm = null
+        icons = null
+        revision++
+    }
+
     fun logout(erase: Boolean, all: Boolean = false) {
         if (busy) return
         if (erase) store().edit { clear() }

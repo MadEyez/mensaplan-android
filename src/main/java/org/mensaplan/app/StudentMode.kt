@@ -74,4 +74,4 @@ private fun PinField(label: String, value: String, change: (String) -> Unit) {
 }
 
 internal fun studentPreferenceAllowed(key: String) =
-    key == "booked" || key == "tuesday" || key.startsWith("rating:") || key.startsWith("icon:")
+    key == "booked" || key == "weekdays" || key.startsWith("rating:") || key.startsWith("icon:")

@@ -1,0 +1,4 @@
+• Choose which days of the week to show for each account. Your previous Tuesday setting is preserved.
+• In student mode, the account menu locks again when you leave the app.
+• Return to your previous offline menu after exiting the demo.
+• The header shows the name below the title when space is limited.

@@ -15,6 +15,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -37,6 +41,11 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<PlanModel>()
+    override fun onPause() {
+        model.lockStudentAccess()
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
@@ -129,7 +138,9 @@ private fun Login(vm: PlanModel, guide: Tour) {
         OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth().tip(guide, Tip.Login), label = { Text("Benutzername") },
             singleLine = true, shape = fieldShape)
         OutlinedTextField(pass, { pass = it }, Modifier.fillMaxWidth(), label = { Text("Passwort") },
-            singleLine = true, shape = fieldShape, visualTransformation = PasswordVisualTransformation())
+            singleLine = true, shape = fieldShape,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = PasswordVisualTransformation())
         Row(Modifier.tip(guide, Tip.Keep), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(keep, { keep = it }, enabled = !vm.busy)
             Text("Angemeldet bleiben")
@@ -166,15 +177,22 @@ internal fun LocalDate.range() = "KW " + get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) 
 
 @Composable
 private fun Plan(vm: PlanModel, guide: Tour) {
-    var archive by remember { mutableStateOf(false) }
-    var accounts by remember(vm.student) { mutableStateOf(false) }
-    var askPin by remember { mutableStateOf(false) }
+    // A completed PIN check may only open the menu in the same foreground session.
+    val access = vm.accessGeneration
+    var archive by remember(access) { mutableStateOf(false) }
+    var accounts by remember(vm.student, access) { mutableStateOf(false) }
+    var askPin by remember(access) { mutableStateOf(false) }
     fun openAccounts() {
         if (vm.student) askPin = true else accounts = true
     }
     val week = vm.week
     val booked = vm.preference("booked") == "true"
-    val tuesday = vm.preference("tuesday") != "false"
+    val weekdays = vm.visibleWeekdays()
+    var chooseDays by rememberSaveable { mutableStateOf(false) }
+    if (chooseDays) WeekdayDialog(weekdays, { chooseDays = false }) { selected ->
+        vm.put("weekdays", encodeWeekdays(selected))
+        chooseDays = false
+    }
     val dates = remember(vm.revision) { vm.dates() }
     val free = !vm.busy
     val shortName = vm.headerName
@@ -185,15 +203,18 @@ private fun Plan(vm: PlanModel, guide: Tour) {
         // Accessibility can query the outgoing header after logout has cleared the account.
         val accountLabel = vm.accountLabel
         val accountName = Modifier.semantics { contentDescription = accountLabel }
-        if (showBalance) {
-            Column(accountModifier.padding(end = 8.dp), verticalArrangement = Arrangement.Center) {
-                Text("Mensaplan", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge,
+        val density = LocalDensity.current
+        val compact = LocalConfiguration.current.screenWidthDp / density.fontScale < 350
+        if (showBalance || compact) {
+            Column(accountModifier.padding(end = if (showBalance) 8.dp else 0.dp), verticalArrangement = Arrangement.Center) {
+                Text("Mensaplan", fontWeight = FontWeight.Bold,
+                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(shortName, accountName, color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleSmall, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
-            Column(Modifier.padding(end = 8.dp).tip(guide, Tip.Balance), horizontalAlignment = Alignment.End) {
+            if (showBalance) Column(Modifier.padding(end = 8.dp).tip(guide, Tip.Balance), horizontalAlignment = Alignment.End) {
                 Text("Guthaben", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(week?.balance ?: "unbekannt", style = MaterialTheme.typography.titleSmall)
@@ -206,7 +227,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
-        TextButton({ if (vm.sample) vm.logout(false) else openAccounts() }, Modifier.tip(guide, Tip.Student), enabled = free,
+        TextButton({ if (vm.sample) vm.exitDemo() else openAccounts() }, Modifier.tip(guide, Tip.Student), enabled = free,
             contentPadding = PaddingValues(horizontal = 4.dp)) {
             if (vm.student && !vm.sample) {
                 Icon(painterResource(R.drawable.student_lock), "Schülermodus aktiv", Modifier.size(18.dp))
@@ -243,7 +264,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             val list = rememberLazyListState()
             val tour = guide.takeIf { active && !vm.student }
             val days = page?.meals.orEmpty().groupBy { it.date }.filterKeys {
-                tuesday || LocalDate.parse(it).dayOfWeek != DayOfWeek.TUESDAY
+                LocalDate.parse(it).dayOfWeek in weekdays
             }
             LaunchedEffect(tour) {
                 val tip = tour?.current ?: return@LaunchedEffect
@@ -281,9 +302,12 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                             }
                         }
                     }
-                    Row(Modifier.tip(tour, Tip.Filter).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(Modifier.tip(tour, Tip.Filter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlanFilter("Nur gebucht", booked) { vm.put("booked", (!booked).toString()) }
-                        PlanFilter("Dienstag anzeigen", tuesday) { vm.put("tuesday", (!tuesday).toString()) }
+                        val filtered = weekdays.size < DayOfWeek.entries.size
+                        PlanFilter(if (filtered) "Wochentage (${weekdays.size}/7)" else "Wochentage", filtered) {
+                            chooseDays = true
+                        }
                     }
                 }
                 if (!active && page == null) item { Text("Woche wird beim Wechsel geladen …") }

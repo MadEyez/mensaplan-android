@@ -6,17 +6,20 @@
 |---|---|
 | Name | Mensaplan |
 | Paket | `org.mensaplan.app` |
-| Version | `1.0.8` |
-| Versionscode | `20` |
-| Vorgesehener Tag | `v1.0.8` |
+| Version | `1.0.9` |
+| Versionscode | `21` |
+| Vorgesehener Tag | `v1.0.9` |
 | Lizenz | GPL-3.0-or-later |
 | Mindestversion | Android 8.0, API 26 |
 
-Änderungstexte für Version 1.0.8 auf [Deutsch](fastlane/metadata/android/de-DE/changelogs/20.txt) und [Englisch](fastlane/metadata/android/en-US/changelogs/20.txt). Künftig den Versionscode bei jeder Ausgabe erhöhen, die Versionsnummer in `build.gradle.kts` aktualisieren und je öffentlicher Version eine Datei mit dem Versionscode als Namen ergänzen. Alte öffentliche Texte beibehalten.
+Änderungstexte für Version 1.0.9 auf [Deutsch](fastlane/metadata/android/de-DE/changelogs/21.txt) und [Englisch](fastlane/metadata/android/en-US/changelogs/21.txt). Künftig den Versionscode bei jeder Ausgabe erhöhen, die Versionsnummer in `build.gradle.kts` aktualisieren und je öffentlicher Version eine Datei mit dem Versionscode als Namen ergänzen. Alte öffentliche Texte beibehalten.
 
 ## Entwurf für die Versionshinweise
 
-Beim Beenden der Offline-Demo kehrst du wieder zur Anmeldung zurück. Der Absturz beim Verlassen der Demo ist behoben.
+• Wähle die sichtbaren Wochentage für jedes Konto. Deine bisherige Dienstagseinstellung bleibt erhalten.
+• Im Schülermodus sperrt sich das Kontomenü beim Verlassen der App wieder.
+• Nach der Demo kommst du zurück zum vorherigen Offline-Plan.
+• Bei großer Schrift steht der Name unter dem Titel.
 
 ## Bauen und prüfen
 
@@ -59,10 +62,10 @@ Die deutschen und englischen Store-Texte, Screenshots und Versionshinweise stehe
 
 ### Reihenfolge für die erste Veröffentlichung
 
-1. Den freigegebenen Quellstand auf GitHub veröffentlichen. Vor dem Tag prüfen, dass der Commit zum getesteten Build passt. Den Tag `v1.0.8` auf genau diesem Commit anlegen und pushen.
-2. Im öffentlichen [GitHub-Release](https://github.com/MadEyez/mensaplan-android/releases) zum Tag die signierte `Mensaplan-1.0.8.apk`, ihre SHA-256-Prüfsumme im Text und den öffentlichen Zertifikatsfingerabdruck anbieten. Die APK muss unter der in Binaries angegebenen Adresse erreichbar sein.
+1. Den freigegebenen Quellstand auf GitHub veröffentlichen. Vor dem Tag prüfen, dass der Commit zum getesteten Build passt. Den Tag `v1.0.9` auf genau diesem Commit anlegen und pushen.
+2. Im öffentlichen [GitHub-Release](https://github.com/MadEyez/mensaplan-android/releases) zum Tag die signierte `Mensaplan-1.0.9.apk`, ihre SHA-256-Prüfsumme im Text und den öffentlichen Zertifikatsfingerabdruck anbieten. Die APK muss unter der in Binaries angegebenen Adresse erreichbar sein.
 3. Die [Aufnahmeregeln](https://f-droid.org/en/docs/Inclusion_Policy/) prüfen. In der Regel werden sechs Monate aktive öffentliche Entwicklung erwartet. Eine Ausnahme etwa bei nachweisbarer Nutzung im Merge Request belegen. Die interne Schnittstelle und die Bindung an meinIBS offenlegen.
-4. Im [fdroiddata-Fork](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md) einen eigenen Branch von master erstellen. Nur die folgende Datei als `metadata/org.mensaplan.app.yml` einreichen. Platzhalter durch die Ausgabe von `git rev-parse 'v1.0.8^{commit}'` ersetzen. Die Fastlane-Dateien bleiben im Android-Projekt. Die Kennzeichnungen sind Vorschläge zur Prüfung durch das F-Droid-Team.
+4. Im [fdroiddata-Fork](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md) einen eigenen Branch von master erstellen. Nur die folgende Datei als `metadata/org.mensaplan.app.yml` einreichen. Platzhalter durch die Ausgabe von `git rev-parse 'v1.0.9^{commit}'` ersetzen. Die Fastlane-Dateien bleiben im Android-Projekt. Die Kennzeichnungen sind Vorschläge zur Prüfung durch das F-Droid-Team.
 
 ```yaml
 AntiFeatures:
@@ -85,8 +88,8 @@ Repo: https://github.com/MadEyez/mensaplan-android.git
 Binaries: https://github.com/MadEyez/mensaplan-android/releases/download/v%v/Mensaplan-%v.apk
 
 Builds:
-  - versionName: 1.0.8
-    versionCode: 20
+  - versionName: 1.0.9
+    versionCode: 21
     commit: <Commit des Release-Tags>
     gradle:
       - yes
@@ -95,10 +98,10 @@ AllowedAPKSigningKeys: ef465b73ed9beac8cd5ff4b3d40a4902b60a8f44e147e3f161d5d851e
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 1.0.8
-CurrentVersionCode: 20
+CurrentVersion: 1.0.9
+CurrentVersionCode: 21
 ```
 
-Im Fork die Datei mit `fdroid rewritemeta org.mensaplan.app` im Format der aktuellen F-Droid-CI speichern. Der Formatierer kann ein Leerzeichen nach `Binaries:` vor dem Zeilenumbruch setzen. Anschließend `fdroid lint org.mensaplan.app` und `fdroid build -v -l org.mensaplan.app:20` prüfen. Erst nach erfolgreicher Pipeline den Merge Request stellen. Die automatische Aktualisierung berücksichtigt stabile Tags wie `v1.0.8`. Dazu den Versionscode erhöhen, die neue Version im Gradle-Projekt und in beiden Changelogs pflegen und die signierte APK zum Tag bereitstellen.
+Im Fork die Datei mit `fdroid rewritemeta org.mensaplan.app` im Format der aktuellen F-Droid-CI speichern. Der Formatierer kann ein Leerzeichen nach `Binaries:` vor dem Zeilenumbruch setzen. Anschließend `fdroid lint org.mensaplan.app` und `fdroid build -v -l org.mensaplan.app:21` prüfen. Erst nach erfolgreicher Pipeline den Merge Request stellen. Die automatische Aktualisierung berücksichtigt stabile Tags wie `v1.0.9`. Dazu den Versionscode erhöhen, die neue Version im Gradle-Projekt und in beiden Changelogs pflegen und die signierte APK zum Tag bereitstellen.
 
 [Build-Metadaten](https://f-droid.org/en/docs/Build_Metadata_Reference/) · [Kennzeichnungen](https://f-droid.org/en/docs/Anti-Features/)

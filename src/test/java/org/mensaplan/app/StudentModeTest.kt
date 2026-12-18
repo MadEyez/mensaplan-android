@@ -6,7 +6,7 @@ import org.junit.Test
 
 class StudentModeTest {
     @Test fun studentCanCustomizeDishesAndFilters() {
-        for (key in listOf("rating:Suppe", "icon:Suppe", "booked", "tuesday"))
+        for (key in listOf("rating:Suppe", "icon:Suppe", "booked", "weekdays"))
             assertTrue(studentPreferenceAllowed(key))
         for (key in listOf("alias", "configured", "week:2026-12-14", "first"))
             assertFalse(studentPreferenceAllowed(key))

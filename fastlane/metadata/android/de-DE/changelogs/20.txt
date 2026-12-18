@@ -1,0 +1,1 @@
+Beim Beenden der Offline-Demo kehrst du wieder zur Anmeldung zurück. Der Absturz beim Verlassen der Demo ist behoben.

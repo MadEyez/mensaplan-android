@@ -182,7 +182,9 @@ private fun Plan(vm: PlanModel, guide: Tour) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val accountModifier = Modifier.weight(1f).tip(guide, Tip.Account).heightIn(min = 48.dp)
             .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { openAccounts() }
-        val accountName = Modifier.semantics { contentDescription = vm.accountLabel }
+        // Accessibility can query the outgoing header after logout has cleared the account.
+        val accountLabel = vm.accountLabel
+        val accountName = Modifier.semantics { contentDescription = accountLabel }
         if (showBalance) {
             Column(accountModifier.padding(end = 8.dp), verticalArrangement = Arrangement.Center) {
                 Text("Mensaplan", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge,

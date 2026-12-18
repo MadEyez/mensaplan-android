@@ -1,0 +1,1 @@
+Fixed a crash when exiting the offline demo. The app now returns to the sign-in screen.

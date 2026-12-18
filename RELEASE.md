@@ -26,7 +26,7 @@
 JDK 17, Android SDK Platform 35 und Build Tools 35.0.0 verwenden. Den SDK-Pfad über `ANDROID_HOME` angeben. Der Gradle Wrapper lädt Gradle 8.13 mit festgelegter Prüfsumme. Kein Schlüssel und keine Anmeldung erforderlich.
 
 ```sh
-./release.sh
+./scripts/release.sh
 ./gradlew assembleDebug assembleDebugAndroidTest
 ```
 
@@ -46,7 +46,7 @@ Die temporären Vergleichsbuilds werden nach der Prüfung entfernt. Die Debug-AP
 Pro Release genau eine signierte APK unter `Mensaplan-<Version>.apk` veröffentlichen. GitHub und F-Droid verwenden dieselbe Datei. Für jede Veröffentlichung auf einem sauberen Git-Stand den folgenden Befehl ausführen. ANDROID_HOME und KEYSTORE müssen auf das Android-SDK und die externe Schlüsseldatei verweisen.
 
 ```sh
-./release.sh --sign
+./scripts/release.sh --sign
 ```
 
 Das Skript baut denselben Commit zweimal in leeren Verzeichnissen ohne Gradle-Build-Cache. Es prüft Tests, Lint, Metadaten, Paket, Version und ZIP-Ausrichtung. Nur bei bytegleichen APKs signiert es mit erhaltener Ausrichtung und prüft das Zertifikat. Das Passwort am Prompt eingeben. Nur die geprüfte Ausgabe unter `build/distributions/` verwenden. Bei einem Fehler die Veröffentlichung abbrechen. Keine APK einer veröffentlichten Version ersetzen.

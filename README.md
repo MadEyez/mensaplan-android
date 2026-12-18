@@ -56,7 +56,7 @@ Mit JDK 17, Android SDK Platform 35, Build Tools 35.0.0 und gesetztem `ANDROID_H
 ./gradlew testDebugUnitTest checkFdroidMetadata assembleDebug
 ```
 
-Der erste Build lädt Abhängigkeiten. Zugangsdaten sind dafür nicht erforderlich. Unter Linux kann `./testen.sh NAME_DES_AVD` die gebaute Debug-App im gewünschten Emulator öffnen.
+Der erste Build lädt Abhängigkeiten. Zugangsdaten sind dafür nicht erforderlich. Unter Linux kann `./scripts/testen.sh NAME_DES_AVD` die gebaute Debug-App im gewünschten Emulator öffnen.
 
 ## Lizenz
 

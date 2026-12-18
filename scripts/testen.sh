@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
 adb="$sdk/platform-tools/adb"
 emulator="$sdk/emulator/emulator"

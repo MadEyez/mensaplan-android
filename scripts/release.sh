@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build exactly HEAD twice. Pass --sign only on the release machine.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 [[ $# == 0 || ( $# == 1 && $1 == --sign ) ]] || exit 2
 commit=$(git rev-parse HEAD)
 [[ -z $(git status --porcelain) ]] || { echo "Commit or stash changes first." >&2; exit 1; }

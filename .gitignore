@@ -23,3 +23,8 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.hprof
+
+# Lokale Arbeitsanweisungen und Hilfsskripte
+/AGENTS.md
+/RELEASE.md
+/scripts/testen.sh

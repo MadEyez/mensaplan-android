@@ -2,7 +2,7 @@
 
 **Wochenplan, Bestellungen und Guthaben für meinIBS auf Android.** Mensaplan ist ein unabhängiger Client für Android ab 8.0. Er verbindet sich direkt mit meinIBS. Es ist kein eigener Server nötig.
 
-[Datenschutz](PRIVACY.md) · [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Build und Veröffentlichung](RELEASE.md) · [Lizenz](LICENSE)
+[Datenschutz](PRIVACY.md) · [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung](BUILD.md) · [Lizenz](LICENSE)
 
 ## Ausprobieren
 
@@ -56,7 +56,7 @@ Mit JDK 17, Android SDK Platform 35, Build Tools 35.0.0 und gesetztem `ANDROID_H
 ./gradlew testDebugUnitTest checkFdroidMetadata assembleDebug
 ```
 
-Der erste Build lädt Abhängigkeiten. Zugangsdaten sind dafür nicht erforderlich. Unter Linux kann `./scripts/testen.sh NAME_DES_AVD` die gebaute Debug-App im gewünschten Emulator öffnen.
+Der erste Build lädt Abhängigkeiten. Zugangsdaten sind dafür nicht erforderlich. Weitere Hinweise zu Gerätetests und reproduzierbaren Builds stehen in der [Bauanleitung](BUILD.md).
 
 ## Lizenz
 

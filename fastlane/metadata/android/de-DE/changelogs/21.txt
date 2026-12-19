@@ -1,4 +1,6 @@
-• Wähle die sichtbaren Wochentage für jedes Konto. Deine bisherige Dienstagseinstellung bleibt erhalten.
-• Im Schülermodus sperrt sich das Kontomenü beim Verlassen der App wieder.
-• Nach der Demo kommst du zurück zum vorherigen Offline-Plan.
-• Bei großer Schrift steht der Name unter dem Titel.
+• Blende Essenspreise pro Konto ein. Im Schülermodus gibst du Preise und Guthaben getrennt frei.
+• Erlaube Neubestellungen, Umbuchungen, Stornos, Favoriten, Symbole und Design einzeln.
+• Ändere die PIN im Kontomenü. Im Schülermodus sperrt es sich beim App-Wechsel.
+• Wähle das Design im Kontomenü. Verfügbare Preise stehen unter dem Herz.
+• Wähle die Wochentage pro Konto. Die Dienstagseinstellung bleibt erhalten.
+• Kehre nach der Demo zum vorherigen Offline-Plan zurück.

@@ -161,10 +161,9 @@ private fun Login(vm: PlanModel, guide: Tour) {
             Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AppearanceButton(vm)
         if (privacy) AlertDialog(onDismissRequest = { privacy = false },
             title = { Text("Datenschutz") },
-            text = { Text("Die App sendet Anmeldedaten und bestätigte Änderungen direkt über HTTPS an meinIBS. Es gibt keine Analyse- oder Werbedienste. Die Offline-Demo sendet keine Daten.\n\nMit „Angemeldet bleiben“ speichert die App die Zugangsdaten verschlüsselt mit dem Android Keystore und meldet dich beim Laden des Plans automatisch an. Abmelden entfernt die gespeicherten Zugangsdaten. Wer Zugriff auf das entsperrte Gerät hat, kann zwischen angemeldeten Konten wechseln und den zuletzt gespeicherten Plan offline lesen.\n\nPläne, Guthaben und Einstellungen liegen im privaten App-Speicher. Zum Löschen unter Konto die Löschoption wählen und das aktive Konto abmelden. Die Daten bei meinIBS bleiben erhalten.",
+            text = { Text("Die App sendet Anmeldedaten und bestätigte Änderungen direkt über HTTPS an meinIBS. Es gibt keine Analyse- oder Werbedienste. Die Offline-Demo sendet keine Daten.\n\nMit „Angemeldet bleiben“ speichert die App die Zugangsdaten verschlüsselt mit dem Android Keystore und meldet dich beim Laden des Plans automatisch an. Abmelden entfernt die gespeicherten Zugangsdaten. Die verschlüsselte PIN und die Freigaben für den Schülermodus bleiben auf dem Gerät. Sie gelten für alle Konten und werden nicht an meinIBS gesendet. Wer Zugriff auf das entsperrte Gerät hat, kann zwischen angemeldeten Konten wechseln und den zuletzt gespeicherten Plan offline lesen.\n\nPläne mit Preisen, Guthaben und Einstellungen liegen im privaten App-Speicher. Zum Löschen unter Konto die Löschoption wählen und das aktive Konto abmelden. Die Daten bei meinIBS bleiben erhalten.",
                 Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton({ privacy = false }) { Text("Schließen") } })
 
@@ -196,7 +195,9 @@ private fun Plan(vm: PlanModel, guide: Tour) {
     val dates = remember(vm.revision) { vm.dates() }
     val free = !vm.busy
     val shortName = vm.headerName
-    val showBalance = !vm.sample && !vm.student
+    val showPrices = vm.showPrices
+    val showBalance = !vm.sample && vm.allows(StudentPermission.BALANCE)
+    val showAppearance = (vm.student || vm.sample) && vm.allows(StudentPermission.THEME)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val accountModifier = Modifier.weight(1f).tip(guide, Tip.Account).heightIn(min = 48.dp)
             .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { openAccounts() }
@@ -205,7 +206,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
         val accountName = Modifier.semantics { contentDescription = accountLabel }
         val density = LocalDensity.current
         val compact = LocalConfiguration.current.screenWidthDp / density.fontScale < 350
-        if (showBalance || compact) {
+        if (showBalance || compact || showAppearance) {
             Column(accountModifier.padding(end = if (showBalance) 8.dp else 0.dp), verticalArrangement = Arrangement.Center) {
                 Text("Mensaplan", fontWeight = FontWeight.Bold,
                     style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
@@ -227,13 +228,19 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
-        TextButton({ if (vm.sample) vm.exitDemo() else openAccounts() }, Modifier.tip(guide, Tip.Student), enabled = free,
-            contentPadding = PaddingValues(horizontal = 4.dp)) {
-            if (vm.student && !vm.sample) {
-                Icon(painterResource(R.drawable.student_lock), "Schülermodus aktiv", Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
+        if (showAppearance) AppearanceButton(vm)
+        if (vm.sample) {
+            TextButton(vm::exitDemo, enabled = free, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text("Demo beenden")
             }
-            Text(if (vm.sample) "Demo beenden" else "Konto")
+        } else {
+            IconButton({ openAccounts() }, Modifier.tip(guide, Tip.Student).width(if (vm.student) 56.dp else 48.dp),
+                enabled = free, colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)) {
+                Row(Modifier.offset(x = if (showAppearance) (-4).dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_account_circle), "Konto öffnen", Modifier.size(24.dp))
+                    if (vm.student) Icon(painterResource(R.drawable.student_lock), "Schülermodus aktiv", Modifier.size(16.dp))
+                }
+            }
         }
     }
     val selected = week?.let { LocalDate.parse(it.start) } ?: initialWeek(today())
@@ -257,8 +264,8 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             val start = pages[index]
             val active = index == center
             val source = if (active) week else remember(start, vm.revision) { vm.cached(start) }
-            val page = remember(source, vm.student) {
-                if (vm.student) source?.studentView() else source
+            val page = remember(source, vm.student, vm.permissions) {
+                if (vm.student) source?.studentView(vm.permissions) else source
             }
             val enabled = active && free && !pager.isScrollInProgress
             val list = rememberLazyListState()
@@ -336,16 +343,13 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                                 if (index > 0) HorizontalDivider()
                                 if (meal.placeholder) {
                                     Text(if (meal.delivered) "Essen geliefert" else "Essen gebucht")
-                                } else Dish(vm, meal, active, tour)
+                                } else Dish(vm, meal, source?.day(date)?.singleOrNull { it.line == meal.line }, active, tour, showPrices)
                             }
                         }
                     }
                 }
-                if (vm.sample) item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        if (!vm.student) TextButton({ guide.move(0) }) { Text("Anleitung") }
-                        AppearanceButton(vm)
-                    }
+                if (vm.sample && !vm.student) item {
+                    TextButton({ guide.move(0) }) { Text("Anleitung") }
                 }
                 item { Text("Mensaplan " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
                     style = MaterialTheme.typography.bodySmall) }
@@ -371,7 +375,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
     if (accounts) Accounts(vm, openArchive = { archive = true }, startGuide = { guide.move(0) }) {
         accounts = false
     }
-    if (!vm.student) vm.confirm?.let { meal ->
+    vm.confirm?.takeIf { vm.allowedAction(it) != null }?.let { meal ->
         val old = week?.day(meal.date)?.firstOrNull { it.booked && it != meal }
         AlertDialog(onDismissRequest = { vm.confirm = null }, containerColor = MaterialTheme.colorScheme.surface,
             title = { Text((week?.action(meal) ?: "Ändern") + "?") },
@@ -384,10 +388,12 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                 old?.let {
                     Text("Bisher", style = MaterialTheme.typography.labelLarge)
                     Text(it.display)
+                    if (showPrices) MealPrice(it)
                     Spacer(Modifier.height(12.dp))
                     Text("Neu", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 Text(meal.display, style = MaterialTheme.typography.titleMedium)
+                if (showPrices) MealPrice(meal)
                 MealBadges(meal)
                 Spacer(Modifier.height(14.dp))
                 Text("Die Änderung wird verbindlich an meinIBS gesendet.")
@@ -429,12 +435,12 @@ private fun Import(vm: PlanModel) {
 }
 
 @Composable
-private fun Dish(vm: PlanModel, meal: Meal, active: Boolean, tour: Tour?) {
+private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, tour: Tour?, showPrices: Boolean) {
     val rating = vm.preference("rating:" + meal.key)
-    val action = if (!vm.student && active && vm.online && vm.live) vm.week?.action(meal) else null
+    val action = if (active && vm.online && vm.live && original != null) vm.allowedAction(original) else null
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.widthIn(min = 56.dp).heightIn(min = 56.dp)) {
-            IconButton({ vm.icons = meal }, enabled = !meal.placeholder, modifier = Modifier.tip(tour?.takeIf { it.dish === meal }, Tip.Icon).semantics { contentDescription = "Symbol ändern" }) {
+            IconButton({ vm.icons = meal }, enabled = !meal.placeholder && vm.allows(StudentPermission.ICON), modifier = Modifier.tip(tour?.takeIf { it.dish === meal }, Tip.Icon).semantics { contentDescription = "Symbol ändern" }) {
                 DishIcon(vm.preference("icon:" + meal.key).ifEmpty { meal.automatic })
             }
             MenuSymbols(meal, Modifier.align(Alignment.BottomEnd))
@@ -444,10 +450,14 @@ private fun Dish(vm: PlanModel, meal: Meal, active: Boolean, tour: Tour?) {
             Text(display.substringBefore('\n').removeSuffix(","), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if ('\n' in display) Text(display.substringAfter('\n'), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton({ vm.put("rating:" + meal.key, when (rating) { "+" -> "-"; "-" -> ""; else -> "+" }) },
-            enabled = !meal.placeholder, modifier = Modifier.tip(tour?.takeIf { it.dish === meal }, Tip.Heart).semantics {
+        Column(Modifier.widthIn(min = 48.dp).heightIn(min = 56.dp)
+            .tip(tour?.takeIf { it.dish === meal }, Tip.Heart)
+            .clickable(enabled = !meal.placeholder && vm.allows(StudentPermission.RATE),
+                role = androidx.compose.ui.semantics.Role.Button) {
+                vm.put("rating:" + meal.key, when (rating) { "+" -> "-"; "-" -> ""; else -> "+" })
+            }.semantics {
                 contentDescription = when (rating) { "+" -> "Lieblingsgericht"; "-" -> "Mag ich nicht"; else -> "Neutral" }
-            }) {
+            }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             val heart = when (rating) {
                 "+" -> R.drawable.heart_favorite
                 "-" -> R.drawable.heart_broken
@@ -459,6 +469,7 @@ private fun Dish(vm: PlanModel, meal: Meal, active: Boolean, tour: Tour?) {
             }, label = "Bewertung") { drawable ->
                 Image(painterResource(drawable), null, Modifier.size(28.dp))
             }
+            if (showPrices) MealPrice(meal)
         }
     }
     if (action != null || meal.booked || meal.delivered) {
@@ -473,8 +484,8 @@ private fun Dish(vm: PlanModel, meal: Meal, active: Boolean, tour: Tour?) {
                 style = MaterialTheme.typography.labelLarge,
                 color = if (meal.booked || meal.delivered) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
             if (action != null) {
-                if (meal.booked) OutlinedButton({ vm.confirm = meal }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
-                else FilledTonalButton({ vm.confirm = meal }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
+                if (meal.booked) OutlinedButton({ vm.confirm = original }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
+                else FilledTonalButton({ vm.confirm = original }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
             }
         }
     }
@@ -487,6 +498,13 @@ private fun DishIcon(icon: String) {
     val image = illustrations[icon]
     if (image == null) Text(icon, fontSize = 23.sp)
     else Image(painterResource(image.first), image.second, Modifier.size(40.dp))
+}
+
+@Composable
+private fun MealPrice(meal: Meal) {
+    meal.price?.takeIf { it.isNotBlank() }?.let {
+        Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable

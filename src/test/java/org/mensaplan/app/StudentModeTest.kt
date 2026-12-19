@@ -6,10 +6,25 @@ import org.junit.Test
 
 class StudentModeTest {
     @Test fun studentCanCustomizeDishesAndFilters() {
+        assertTrue(StudentPermission.THEME in defaultPermissions)
         for (key in listOf("rating:Suppe", "icon:Suppe", "booked", "weekdays"))
             assertTrue(studentPreferenceAllowed(key))
         for (key in listOf("alias", "configured", "week:2026-12-14", "first"))
             assertFalse(studentPreferenceAllowed(key))
+    }
+
+    @Test fun orderPermissionsAreIndependent() {
+        val actions = mapOf("Bestellen" to StudentPermission.ORDER,
+            "Umbuchen" to StudentPermission.CHANGE, "Stornieren" to StudentPermission.CANCEL)
+        for ((action, required) in actions) {
+            assertNull(studentAction(action, defaultPermissions))
+            for (right in StudentPermission.entries) {
+                assertEquals(if (right == required) action else null, studentAction(action, setOf(right)))
+            }
+        }
+        assertNull(studentAction(null, StudentPermission.entries.toSet()))
+        assertFalse(studentPreferenceAllowed("icon:Suppe", setOf(StudentPermission.RATE)))
+        assertFalse(studentPreferenceAllowed("rating:Suppe", setOf(StudentPermission.ICON)))
     }
 
     @Test fun setupRequiresFiveMatchingDigits() {
@@ -19,10 +34,47 @@ class StudentModeTest {
         assertNull(checkPin("01234", "01234", false, null))
     }
 
+    @Test fun pinChangeRequiresCurrentPinAndMatchingNewDigits() {
+        assertNull(checkPinChange("12345", "01234", "01234", "12345"))
+        assertNotNull(checkPinChange("12345", "01234", "01234", null))
+        assertNotNull(checkPinChange("12345", "01234", "01234", "54321"))
+        assertNotNull(checkPinChange("12345", "01234", "01235", "12345"))
+        assertNotNull(checkPinChange("12345", "12345", "12345", "12345"))
+        assertNotNull(checkPinChange("12345", "1234", "1234", "12345"))
+    }
+
     @Test fun existingPinCannotBeReplacedByConfirmation() {
         assertNotNull(checkPin("12345", "12345", true, "01234"))
         assertNotNull(checkPin("12345", "12345", true, null))
         assertNull(checkPin("01234", "", true, "01234"))
+    }
+
+    @Test fun pricesAreIndependentOfParentPreferenceAndNeverRevealBalance() {
+        val allowed = defaultPermissions + StudentPermission.PRICES
+        for (parent in listOf(false, true)) {
+            assertEquals(parent, showMealPrices(false, allowed, parent))
+            assertFalse(showMealPrices(true, defaultPermissions, parent))
+            assertTrue(showMealPrices(true, allowed, parent))
+        }
+        assertFalse(studentPreferenceAllowed("prices", allowed))
+        val meal = Meal("2026-04-27", "1", "Reis", false, price = "3,50 €",
+            reason = "Guthaben 9 €", message = "Restbudget 9 €", open = true)
+        val week = Week(meal.date, listOf(meal, meal.copy(line = "2", price = null)), "9 €")
+        val view = week.studentView(allowed)
+        assertEquals("3,50 €", view.meals.first().price)
+        assertNull(view.meals.last().price)
+        assertNull(view.balance)
+        assertFalse(view.toString().contains("9 €"))
+        assertFalse(view.meals.first().open)
+        assertNull(week.studentView().meals.first().price)
+        val balanceOnly = week.studentView(setOf(StudentPermission.BALANCE))
+        assertEquals("9 €", balanceOnly.balance)
+        assertNull(balanceOnly.meals.first().price)
+        val both = week.studentView(allowed + StudentPermission.BALANCE)
+        assertEquals("9 €", both.balance)
+        assertEquals("3,50 €", both.meals.first().price)
+        assertTrue(both.meals.first().message.isEmpty())
+        assertTrue(both.meals.first().reason.isEmpty())
     }
 
     @Test fun studentViewPreservesOrdersWithoutMoneyOrActions() {

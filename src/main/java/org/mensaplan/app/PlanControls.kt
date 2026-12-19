@@ -3,6 +3,7 @@ package org.mensaplan.app
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
@@ -12,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +77,8 @@ internal fun PlanFilter(label: String, selected: Boolean, toggle: () -> Unit) {
 internal fun Accounts(
     vm: PlanModel, openArchive: () -> Unit, startGuide: () -> Unit, close: () -> Unit
 ) {
+    var editRights by remember { mutableStateOf(false) }
+    var changePin by remember { mutableStateOf(false) }
     var changeMode by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var alias by remember { mutableStateOf(vm.preference("alias")) }
@@ -117,6 +121,16 @@ internal fun Accounts(
             if (!vm.student) TextButton({ close(); startGuide() }) { Text("Anleitung") }
             HorizontalDivider()
             Text("Einstellungen", style = MaterialTheme.typography.titleMedium)
+            if (!vm.student) {
+                val prices = vm.showPrices
+                Row(Modifier.fillMaxWidth().toggleable(prices, role = Role.Switch) {
+                    vm.put("prices", it.toString())
+                }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Essenspreise anzeigen", Modifier.weight(1f))
+                    Switch(checked = prices, onCheckedChange = null)
+                }
+            }
+            if (!vm.student) AppearanceButton(vm, asIcon = false)
             TextButton({ editing = !editing }) { Text(if (editing) "Bearbeitung schließen" else "Anzeigenamen ändern") }
             AnimatedVisibility(editing) {
                 Column {
@@ -127,7 +141,6 @@ internal fun Accounts(
                         enabled = alias.trim() != vm.preference("alias")) { Text("Speichern") }
                 }
             }
-            AppearanceButton(vm)
             HorizontalDivider()
             Text("Zugriff und Anmeldung", style = MaterialTheme.typography.titleMedium)
             TextButton({
@@ -136,9 +149,11 @@ internal fun Accounts(
                 Text(when {
                     vm.student -> "Schülermodus deaktivieren"
                     vm.hasPin -> "Schülermodus aktivieren"
-                    else -> "Schülermodus einrichten"
+                    else -> "PIN festlegen und Schülermodus aktivieren"
                 })
             }
+            if (vm.hasPin) TextButton({ changePin = true }, enabled = !vm.busy) { Text("PIN ändern") }
+            TextButton({ editRights = true }) { Text("Rechte im Schülermodus") }
             if (vm.remembered) {
                 TextButton({ vm.forget(); close() }) { Text("Automatische Anmeldung deaktivieren") }
             } else if (vm.online) {
@@ -149,6 +164,29 @@ internal fun Accounts(
             if (others.isNotEmpty()) TextButton({ logoutAll = true }) { Text("Alle Konten abmelden", color = MaterialTheme.colorScheme.error) }
         }
     }
+    if (editRights) {
+        var selected by remember { mutableStateOf(vm.permissions) }
+        AlertDialog(onDismissRequest = { editRights = false },
+            title = { Text("Rechte im Schülermodus") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Gilt für alle Konten. Bestellungen und Änderungen sind verbindlich und können Kosten verursachen.")
+                    StudentPermission.entries.forEach { right ->
+                        val checked = right in selected
+                        Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) {
+                            selected = if (it) selected + right else selected - right
+                        }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked, null, Modifier.padding(end = 12.dp))
+                            Text(right.label)
+                        }
+                    }
+                    Text("Das Kontomenü bleibt PIN-geschützt.")
+                }
+            },
+            confirmButton = { TextButton({ vm.savePermissions(selected); editRights = false }) { Text("Speichern") } },
+            dismissButton = { TextButton({ editRights = false }) { Text("Abbrechen") } })
+    }
+    if (changePin) ChangePinDialog(vm) { changePin = false }
     if (changeMode) StudentPinDialog(vm, accountAccess = false, dismiss = { changeMode = false }, success = close)
     logoutAll?.let { all ->
         var erase by remember { mutableStateOf(false) }
@@ -184,9 +222,16 @@ internal enum class Appearance(val label: String) {
 }
 
 @Composable
-internal fun AppearanceButton(vm: PlanModel) {
+internal fun AppearanceButton(vm: PlanModel, asIcon: Boolean = true) {
     var open by remember { mutableStateOf(false) }
-    TextButton({ open = true }) { Text("Erscheinungsbild") }
+    if (asIcon) {
+        IconButton({ open = true }) {
+            Icon(painterResource(R.drawable.day_night), "Erscheinungsbild ändern",
+                Modifier.offset(x = 4.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+    } else {
+        TextButton({ open = true }) { Text("Erscheinungsbild") }
+    }
     if (open) AlertDialog(
         onDismissRequest = { open = false },
         title = { Text("Erscheinungsbild") },

@@ -25,6 +25,16 @@ class PortalTest {
             "mealType":"LUNCH","orderPlaced":${n == selected},"quantity":${if (n == selected) 1 else 0},
             "disableRemoval":false,"disableOrdering":false}"""
         } + "]}"
+    @Test fun priceBelongsOnlyToTheSuppliedMenuLineRegardlessOfBooking() {
+        for (selected in listOf(1, 2)) {
+            val data = body(selected).replace("\"menuLine\":\"MENU_2\"", "\"menuLine\":\"MENU_2\",\"menuPrice\":3.5")
+            val week = parseWeek(Json.parseToJsonElement(data).jsonObject, start)
+            assertNull(week.meals.first().price)
+            assertEquals("3,50 €", week.meals.last().price)
+            assertEquals(selected == 2, week.meals.last().booked)
+        }
+    }
+
     private fun plan(n: Int) = parseWeek(Json.parseToJsonElement(body(n)).jsonObject, start)
     private fun server(test: (MockWebServer, Portal) -> Unit) {
         MockWebServer().use { mock ->

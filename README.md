@@ -12,26 +12,33 @@ Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die beiden Beispielwochen 
 
 Beim ersten Öffnen erklären schwebende Hinweise die markierten Bedienelemente. Mit **Weiter** und **Zurück** wechselst du den Schritt. **Schließen** beendet die Tour vorzeitig. Im letzten Schritt wählst du **Fertig**. Du findest **Anleitung** unter **Konto**, auf der Anmeldeseite und unten in der Offline-Demo. Je nach Konto und verfügbaren Gerichten siehst du unterschiedliche Hinweise.
 
-Unter **Konto** findest du **Archiv** und **Anleitung** direkt unter der Kontenauswahl. Im Abschnitt **Einstellungen** kannst du den Anzeigenamen ändern. Unter **Zugriff und Anmeldung** verwaltest du den Schülermodus und die automatische Anmeldung.
+Du öffnest **Konto** über das Personensymbol oben rechts. Dort findest du **Archiv** und **Anleitung** direkt unter der Kontenauswahl. Unter **Einstellungen → Essenspreise anzeigen** schaltest du die Preise für das aktive Konto ein oder aus. Anfangs sind sie ausgeblendet. Wenn meinIBS für ein Gericht einen Preis liefert, erscheint er unter dem Herz und im Bestätigungsdialog. Das gilt auch für ungebuchte Gerichte. Fehlt der Preis, bleibt die Stelle leer. Beim Umbuchen siehst du die verfügbaren Preise für beide Gerichte. Hier kannst du auch den Anzeigenamen ändern. Unter **Zugriff und Anmeldung** verwaltest du den Schülermodus und die automatische Anmeldung.
 
-Unter **Konto → Erscheinungsbild** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät und ist auch unten in der Offline-Demo und auf der Anmeldeseite erreichbar.
+Unter **Konto → Einstellungen → Erscheinungsbild** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät. In der Offline-Demo findest du die Auswahl über das halb ausgefüllte Kreissymbol oben rechts.
 
 ## Schülermodus
 
-Wähle im Wochenplan **Konto → Zugriff und Anmeldung → Schülermodus einrichten**. Gib beim ersten Aktivieren fünf Ziffern ein und wiederhole sie. Ein Schloss neben **Konto** zeigt den aktiven Modus an. Zum Öffnen des Kontomenüs über den Namen oder **Konto** brauchst du die PIN. Im geöffneten Kontomenü kannst du den Schülermodus ohne zweite PIN-Eingabe deaktivieren. Solange der Schülermodus aktiv ist, sperrt sich das Kontomenü wieder, sobald du es schließt oder die App verlässt. Das gilt auch beim Wechsel zu einer anderen App. Der Modus gilt für alle Konten auf diesem Gerät und bleibt nach einem Neustart aktiv.
+Wähle im Wochenplan **Konto → Zugriff und Anmeldung → PIN festlegen und Schülermodus aktivieren**. Gib beim ersten Aktivieren fünf Ziffern ein und wiederhole sie. Ein Schloss neben dem Personensymbol zeigt den aktiven Modus an. Zum Öffnen des Kontomenüs über den Namen oder das Personensymbol brauchst du die PIN. Im geöffneten Kontomenü kannst du den Schülermodus ohne zweite PIN-Eingabe deaktivieren. Solange der Schülermodus aktiv ist, sperrt sich das Kontomenü wieder, sobald du es schließt oder die App verlässt. Das gilt auch beim Wechsel zu einer anderen App. Der Modus gilt für alle Konten auf diesem Gerät und bleibt nach einem Neustart aktiv.
 
-Speiseplan und bestehende Bestellungen bleiben sichtbar. Gespeicherte Wochen erreichst du durch Wischen. Die Archivübersicht liegt im PIN-geschützten Kontomenü. Du kannst filtern, blättern, Favoriten bewerten und Symbole ändern. Bestellen, Umbuchen und Stornieren sind gesperrt. Guthaben, Preise und freie Portalhinweise bleiben ausgeblendet, da diese Beträge enthalten können.
+Speiseplan und bestehende Bestellungen bleiben sichtbar. Gespeicherte Wochen erreichst du durch Wischen. Die Archivübersicht liegt im PIN-geschützten Kontomenü. Filtern und Blättern bleiben möglich. Unter **Konto → Zugriff und Anmeldung → Rechte im Schülermodus** kannst du Neubestellungen, Umbuchungen, Stornos, Essenspreise, Guthaben, Favoriten, Symbole und das Erscheinungsbild einzeln erlauben. Anfangs sind Favoriten, Symbole und das Erscheinungsbild freigegeben. Bei freigegebenem Erscheinungsbild öffnet das halb ausgefüllte Kreissymbol oben neben dem Personensymbol die Auswahl.
+
+Mit **Umbuchen** allein darf dein Kind an einem bereits gebuchten Tag das Gericht wechseln. Jede Änderung muss bestätigt werden und kann Kosten verursachen. Die Freigaben **Essenspreise anzeigen** und **Guthaben anzeigen** sind unabhängig voneinander und vom Elternmodus. Du kannst zum Beispiel die Preise der Gerichte zeigen und das Guthaben verbergen. Freie Portalhinweise bleiben im Schülermodus ausgeblendet, weil sie weitere Beträge enthalten können.
+
+Unter **Konto → Zugriff und Anmeldung → PIN ändern** gibst du die bisherige PIN und zweimal eine neue fünfstellige PIN ein. Das geht auch bei deaktiviertem Schülermodus. Der Modus und die Freigaben bleiben erhalten.
 
 Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Löschen der Android-App-Daten entfernt auch die PIN, alle lokalen Pläne und gespeicherten Anmeldungen.
 
-## Ansichten aus der Offline-Demo
+## Ansichten mit Beispieldaten
 
 <p>
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="30%" alt="Wochenplan mit Menükennzeichen">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="30%" alt="Symbole für Gerichte auswählen">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="30%" alt="Anleitung zur Bewertung im dunklen Design">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="30%" alt="Schülermodus mit Umbuchungen und Preisen ohne Guthaben">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="30%" alt="Symbole für Gerichte auswählen">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="30%" alt="Auswahl der Wochentage">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Design im Wochenplan auswählen">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Essenspreise pro Konto einschalten">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Wochenplan mit verfügbaren Essenspreisen">
 </p>
 
 ## Im Alltag
@@ -40,7 +47,7 @@ Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Lös
 - **Verfügbarkeit.** Der Plan zeigt buchbare Gerichte sowie bestellte und gelieferte Gerichte. Fehlt bei einer Bestellung der Name des Gerichts, steht dort „Essen gebucht“ oder „Essen geliefert“. An Tagen ohne Angebot siehst du „Kein Essen buchbar“. Mit „Nur gebucht“ steht an Tagen ohne Bestellung „Keine Bestellung“.
 - **Gerichte erkennen.** Tippe auf das Herz für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Tippe auf das kleine Kennzeichen am Bild, um seine Bedeutung zu lesen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
 - **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei einem unklaren Ergebnis zuerst im Portal nachsehen.
-- **Konten wechseln.** Tippe auf den Namen neben „Mensaplan“ oder auf „Konto“. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
+- **Konten wechseln.** Tippe auf den Namen neben „Mensaplan“ oder auf das Personensymbol oben rechts. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
 - **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Konto → Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.
 - **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto.
 

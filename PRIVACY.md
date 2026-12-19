@@ -14,9 +14,9 @@ Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeiche
 
 Die Designauswahl und der Status der Anleitung werden lokal und unabhängig vom Konto gespeichert.
 
-Wenn der Schülermodus aktiv ist, sperrt sich das Kontomenü beim Verlassen der App wieder. Die PIN für den Schülermodus wird separat mit AES-GCM und einem Schlüssel im Android Keystore verschlüsselt. PIN und Modus bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Der Modus blendet Finanzangaben aus, sie bleiben im lokalen Wochenplan gespeichert.
+Wenn der Schülermodus aktiv ist, sperrt sich das Kontomenü beim Verlassen der App wieder. Die PIN für den Schülermodus wird separat mit AES-GCM und einem Schlüssel im Android Keystore verschlüsselt. PIN, Modus und lokale Freigaben bleiben beim Abmelden erhalten und werden nicht an meinIBS gesendet. Die Freigaben gelten für alle Konten auf dem Gerät und bleiben bei einer PIN-Änderung erhalten. Die Preisansicht im Elternmodus wird pro Konto gespeichert. Angezeigt werden nur die von meinIBS für das jeweilige Gericht gelieferten Preise. Im Schülermodus sind Essenspreise und Guthaben zunächst verborgen und lassen sich unabhängig voneinander freigeben. Ausblenden entfernt die Beträge nicht aus dem gespeicherten Wochenplan.
 
-Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und bei ausgeschaltetem Schülermodus verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
+Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und im Rahmen der freigegebenen Rechte oder bei ausgeschaltetem Schülermodus verbindliche Änderungen vornehmen. Aktiviere die automatische Anmeldung nur auf deinem persönlichen Gerät.
 
 ## Löschen
 

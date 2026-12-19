@@ -3,12 +3,13 @@ Was gibt es diese Woche zu essen? Mensaplan zeigt dir die Gerichte deiner Einric
 • Der Plan zeigt buchbare Gerichte und deine bisherigen Bestellungen. An Tagen ohne Angebot siehst du einen Hinweis.
 • Unter „Wochentage“ wählst du pro Konto, welche Tage sichtbar sind. Ausgeblendete Bestellungen bleiben bestehen.
 • Bestellen, umbuchen und stornieren. Vor der Bestätigung siehst du Konto, Datum und Gericht.
-• Im Schülermodus den Plan und gebuchte Gerichte ohne Guthaben oder Preise ansehen. Eine fünfstellige PIN schützt das Kontomenü und verhindert Änderungen an Bestellungen. Nach einem App-Wechsel ist das Kontomenü wieder gesperrt.
+• Im Schülermodus bestimmst du für alle Konten, was dein Kind darf. Erlaube zum Beispiel den Wechsel eines gebuchten Gerichts und sperre Neubestellungen und Stornos. Standardmäßig sind nur Favoriten, Symbole und das Erscheinungsbild freigegeben.
+• Unter „Einstellungen“ kannst du Essenspreise pro Konto einblenden, sofern meinIBS sie liefert. Sie stehen unter dem Herz. Im Schülermodus gibst du Preise und Guthaben unabhängig voneinander frei. Beide sind anfangs verborgen. Eine fünfstellige PIN schützt das Kontomenü. Du kannst sie mit der bisherigen PIN ändern. Nach einem App-Wechsel ist das Menü wieder gesperrt.
 • Mehrere Konten mit eigenen Anzeigenamen nutzen und zwischen ihnen wechseln.
 • Lieblingsgerichte markieren und eigene Symbole auswählen.
 • Menükennzeichen für vegetarische Gerichte, Geflügel, Rind, Schwein und Fisch ansehen, sofern die Einrichtung sie liefert.
-• Eine Schritt-für-Schritt-Anleitung direkt im Plan öffnen. Zwischen hellem und dunklem Design wählen oder dem System folgen.
-• Unter „Konto → Archiv“ vergangene Wochen importieren und gespeicherte Pläne offline lesen.
+• Eine Schritt-für-Schritt-Anleitung direkt im Plan öffnen. Unter „Konto → Einstellungen → Erscheinungsbild“ zwischen Hell, Dunkel und Systemstandard wechseln. Im Schülermodus öffnet das Kreissymbol die Auswahl, wenn sie freigegeben ist.
+• Über das Personensymbol unter „Archiv“ vergangene Wochen importieren und gespeicherte Pläne offline lesen.
 
 Mensaplan ist ein inoffizieller Client. Für aktuelle Pläne und verbindliche Änderungen brauchst du ein eigenes Konto beim externen Dienst meinIBS und eine Internetverbindung. Welche Funktionen verfügbar sind, hängt von deiner Einrichtung ab. Die Offline-Demo zeigt zwei Beispielwochen ohne Anmeldung. Mit „Zurück zum Plan“ erreichst du nach der Demo wieder deinen vorherigen Offline-Plan.
 

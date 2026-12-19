@@ -1,4 +1,6 @@
-• Choose which days of the week to show for each account. Your previous Tuesday setting is preserved.
-• In student mode, the account menu locks again when you leave the app.
-• Return to your previous offline menu after exiting the demo.
-• The header shows the name below the title when space is limited.
+• Show meal prices per account. In student mode, allow prices and balances separately.
+• Set individual permissions for orders, meal changes, cancellations, favourites, icons and themes.
+• Change your PIN in the account menu. In student mode, the menu locks when you leave the app.
+• Choose a theme in account settings. Available prices appear below the heart.
+• Choose weekdays per account. Your Tuesday setting is preserved.
+• Return to your previous offline menu after the demo.

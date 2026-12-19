@@ -4,11 +4,12 @@ Mensaplan is an unofficial Android client for meinIBS. The app interface is in G
 • Choose which days of the week to show for each account. Hiding a day keeps existing orders intact.
 • Swipe between weeks, check your balance and filter the menu to show only your orders.
 • Order, change or cancel meals. Review the account, date and meal before confirming.
-• Use student mode to view meals and orders without balances or prices. A five-digit PIN protects the account menu and prevents changes to orders. The account menu locks again when you leave the app.
+• Set student mode permissions for all accounts on this device. For example, let your child switch an existing meal without allowing new orders or cancellations. By default, children can customise favourites, meal icons and the theme.
+• Choose whether to show meal prices for each account when meinIBS provides them. Prices appear below the heart. In student mode, prices and balances are hidden by default. You can enable each separately. A five-digit PIN protects the account menu, which locks again when you leave the app. You can change the PIN by entering the current one.
 • Switch accounts and choose a display name for each one.
 • Mark favourites and choose custom meal icons.
 • See vegetarian, poultry, beef, pork and fish labels when supplied by your canteen.
-• Use “Konto → Archiv” to import past weeks and read saved menus offline.
-• Follow the built-in guide and choose a light, dark or system theme.
+• Tap the person icon and choose “Archiv” to import past weeks and read saved menus offline.
+• Follow the built-in guide and choose a light, dark or system theme in account settings. In student mode, tap the half-filled circle if theme changes are allowed.
 
 Live menus and orders require a meinIBS account and an internet connection. Available features depend on your institution. The app connects directly to meinIBS. There are no ads or analytics. If you choose to stay signed in, the app encrypts your credentials on this device. Signing out removes them.

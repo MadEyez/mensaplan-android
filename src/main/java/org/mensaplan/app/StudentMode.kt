@@ -11,10 +11,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 // Portal messages and block reasons can include financial details.
-internal fun Week.studentView() = copy(balance = null, meals = meals.map {
-    it.copy(price = null, open = false, message = "",
-        reason = if (it.delivered) "Bestellung geliefert" else "")
-})
+internal fun Week.studentView(permissions: Set<StudentPermission> = defaultPermissions) = copy(
+    balance = balance.takeIf { StudentPermission.BALANCE in permissions },
+    meals = meals.map {
+        it.copy(price = it.price.takeIf { StudentPermission.PRICES in permissions },
+            open = false, message = "", reason = if (it.delivered) "Bestellung geliefert" else "")
+    })
 
 internal fun validPin(pin: String) = pin.length == 5 && pin.all { it in '0'..'9' }
 
@@ -35,7 +37,11 @@ internal fun StudentPinDialog(
     var pin by remember { mutableStateOf("") }
     var repeatPin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    val action = if (accountAccess) "Konto öffnen" else "Aktivieren"
+    val action = when {
+        accountAccess -> "Konto öffnen"
+        create -> "PIN speichern und aktivieren"
+        else -> "Aktivieren"
+    }
     val cancel = { if (!vm.busy) dismiss() }
     AlertDialog(onDismissRequest = cancel,
         title = { Text("Schülermodus") },
@@ -43,7 +49,7 @@ internal fun StudentPinDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(when {
                     accountAccess -> "Gib die PIN ein, um das Kontomenü zu öffnen."
-                    else -> "Sperrt Bestellungen und verbirgt Guthaben und Preise für alle Konten. Favoriten und Symbole bleiben verfügbar."
+                    else -> "Gilt für alle Konten. Erlaubt: ${vm.permissions.joinToString { it.label }.ifEmpty { "keine Extras" }}."
                 })
                 if (create) Text("Lege eine fünfstellige PIN fest. Du brauchst sie bei jedem Wechsel.")
                 PinField(if (create) "Neue PIN" else "PIN", pin) { pin = it; error = null }
@@ -64,6 +70,44 @@ internal fun StudentPinDialog(
         dismissButton = { TextButton(cancel, enabled = !vm.busy) { Text("Abbrechen") } })
 }
 
+internal fun checkPinChange(current: String, replacement: String, confirmation: String, stored: String?): String? =
+    checkPin(current, "", true, stored)
+        ?: checkPin(replacement, confirmation, false, null)
+        ?: if (current == replacement) "Bitte eine andere PIN wählen." else null
+
+@Composable
+internal fun ChangePinDialog(vm: PlanModel, dismiss: () -> Unit) {
+    var current by remember { mutableStateOf("") }
+    var replacement by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val cancel = { if (!vm.busy) dismiss() }
+    AlertDialog(onDismissRequest = cancel,
+        title = { Text("PIN ändern") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Die neue fünfstellige PIN gilt für alle Konten auf diesem Gerät.")
+                PinField("Bisherige PIN", current) { current = it; error = null }
+                PinField("Neue PIN", replacement) { replacement = it; error = null }
+                PinField("Neue PIN wiederholen", confirmation) { confirmation = it; error = null }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton({
+                vm.changeStudentPin(current, replacement, confirmation) { result ->
+                    if (result == null) dismiss() else error = result
+                }
+                current = ""
+                replacement = ""
+                confirmation = ""
+            }, enabled = !vm.busy && validPin(current) && validPin(replacement) && validPin(confirmation)) {
+                Text("PIN speichern")
+            }
+        },
+        dismissButton = { TextButton(cancel, enabled = !vm.busy) { Text("Abbrechen") } })
+}
+
 @Composable
 private fun PinField(label: String, value: String, change: (String) -> Unit) {
     OutlinedTextField(value, { input ->
@@ -73,5 +117,28 @@ private fun PinField(label: String, value: String, change: (String) -> Unit) {
         visualTransformation = PasswordVisualTransformation())
 }
 
-internal fun studentPreferenceAllowed(key: String) =
-    key == "booked" || key == "weekdays" || key.startsWith("rating:") || key.startsWith("icon:")
+internal enum class StudentPermission(val label: String) {
+    ORDER("Neu bestellen"), CHANGE("Umbuchen"), CANCEL("Stornieren"),
+    PRICES("Essenspreise anzeigen"), BALANCE("Guthaben anzeigen"),
+    RATE("Favoriten ändern"), ICON("Symbole ändern"), THEME("Erscheinungsbild ändern")
+}
+
+internal fun showMealPrices(student: Boolean, permissions: Set<StudentPermission>, parentPrices: Boolean) =
+    if (student) StudentPermission.PRICES in permissions else parentPrices
+
+internal val defaultPermissions = setOf(StudentPermission.RATE, StudentPermission.ICON, StudentPermission.THEME)
+
+internal fun studentPreferenceAllowed(key: String, allowed: Set<StudentPermission> = defaultPermissions) =
+    key == "booked" || key == "weekdays" ||
+        (key.startsWith("rating:") && StudentPermission.RATE in allowed) ||
+        (key.startsWith("icon:") && StudentPermission.ICON in allowed)
+
+internal fun studentAction(action: String?, allowed: Set<StudentPermission>): String? {
+    val required = when (action) {
+        "Bestellen" -> StudentPermission.ORDER
+        "Umbuchen" -> StudentPermission.CHANGE
+        "Stornieren" -> StudentPermission.CANCEL
+        else -> return null
+    }
+    return action.takeIf { required in allowed }
+}

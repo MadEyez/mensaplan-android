@@ -64,6 +64,29 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     internal var accessGeneration by mutableIntStateOf(0)
         private set
 
+    internal var permissions by mutableStateOf(
+        settings.getStringSet("studentPermissions", null)?.let { names ->
+            StudentPermission.entries.filterTo(mutableSetOf()) { it.name in names }
+        } ?: defaultPermissions
+    )
+        private set
+
+    internal val showPrices get() = showMealPrices(student, permissions, preference("prices") == "true")
+
+    internal fun allows(permission: StudentPermission) = !student || permission in permissions
+
+    // Only called from the PIN-protected account sheet.
+    internal fun savePermissions(value: Set<StudentPermission>) {
+        settings.edit { putStringSet("studentPermissions", value.map { it.name }.toSet()) }
+        permissions = value
+        confirm = null
+    }
+
+    internal fun allowedAction(target: Meal): String? {
+        val action = week?.action(target)
+        return if (student) studentAction(action, permissions) else action
+    }
+
     internal fun lockStudentAccess() {
         if (student) accessGeneration++
     }
@@ -91,6 +114,23 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
             icons = null
             student = true
         }
+        if (generation == accessGeneration) done(error)
+    }
+
+    internal fun changeStudentPin(current: String, replacement: String, confirmation: String,
+                                  done: (String?) -> Unit) = runTask {
+        val generation = accessGeneration
+        val error = withContext(Dispatchers.IO) {
+            checkPinChange(current, replacement, confirmation, pins.password("student"))
+                ?.let { return@withContext it }
+            try {
+                pins.save("student", replacement)
+                null
+            } catch (_: Exception) {
+                "Die neue PIN konnte nicht gespeichert werden."
+            }
+        }
+        if (error == null) notice = "PIN geändert."
         if (generation == accessGeneration) done(error)
     }
 
@@ -182,7 +222,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         return store().getString(key, "").orEmpty()
     }
     fun put(key: String, value: String) {
-        if (student && key != "alias" && !studentPreferenceAllowed(key)) return
+        if (student && key != "alias" && !studentPreferenceAllowed(key, permissions)) return
         store().edit { putString(key, value) }
         revision++
     }
@@ -354,7 +394,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         val target = confirm ?: return
         confirm = null
         val shown = week ?: return
-        if (student || !live || !online || busy || shown.action(target) == null) return
+        if (!live || !online || busy || allowedAction(target) == null) return
         live = false
         runTask {
             val result = try {

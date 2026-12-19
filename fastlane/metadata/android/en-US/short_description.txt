@@ -1,1 +1,1 @@
-Browse meinIBS menus, order meals and manage multiple accounts
+Browse meinIBS menus and set permissions for children across multiple accounts

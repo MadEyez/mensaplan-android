@@ -1,0 +1,3 @@
+• Nach drei falschen PIN-Eingaben beginnt eine kurze Wartezeit. Weitere Fehlversuche verlängern sie auf höchstens fünf Minuten.
+• Der Wochenplan weist auf Bestellungen an ausgeblendeten Tagen hin. Von dort kannst du den Filter ändern.
+• Ein Hinweis erscheint, wenn der letzte Abruf mindestens 48 Stunden zurückliegt.

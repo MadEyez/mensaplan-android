@@ -273,6 +273,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             val days = page?.meals.orEmpty().groupBy { it.date }.filterKeys {
                 LocalDate.parse(it).dayOfWeek in weekdays
             }
+            val hidden = remember(page, weekdays) { page?.hiddenOrderDates(weekdays).orEmpty() }
             LaunchedEffect(tour) {
                 val tip = tour?.current ?: return@LaunchedEffect
                 val date = when (tip) {
@@ -309,11 +310,18 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                             }
                         }
                     }
+                    if (!vm.sample && page != null) PlanAgeWarning(page, vm.online)
                     FlowRow(Modifier.tip(tour, Tip.Filter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlanFilter("Nur gebucht", booked) { vm.put("booked", (!booked).toString()) }
                         val filtered = weekdays.size < DayOfWeek.entries.size
                         PlanFilter(if (filtered) "Wochentage (${weekdays.size}/7)" else "Wochentage", filtered) {
                             chooseDays = true
+                        }
+                    }
+                    if (hidden.isNotEmpty()) {
+                        val datesText = hidden.joinToString { it.label("EE dd.MM.") }
+                        TextButton({ chooseDays = true }, enabled = enabled) {
+                            Text("Bestellungen an ausgeblendeten Tagen: $datesText · Filter ändern")
                         }
                     }
                 }
@@ -432,6 +440,22 @@ private fun Import(vm: PlanModel) {
             if (valid) Text(archiveWeeks(date!!, monday(today())).size.toString() + " Wochen bis letzte Woche")
         } }, confirmButton = { Button({ vm.importFrom(date!!) }, enabled = valid) { Text("Importieren") } },
         dismissButton = { TextButton(vm::skip) { Text("Später") } })
+}
+
+@Composable
+private fun PlanAgeWarning(page: Week, online: Boolean) {
+    var stale by remember(page.stamp) { mutableStateOf(page.isStale(System.currentTimeMillis())) }
+    LaunchedEffect(page.stamp) {
+        while (!stale) {
+            kotlinx.coroutines.delay(60_000)
+            stale = page.isStale(System.currentTimeMillis())
+        }
+    }
+    if (stale) Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
+        val action = if (online) "Bitte aktualisieren." else "Zum Aktualisieren anmelden."
+        Text("Dieser Plan ist mindestens 48 Stunden alt. $action", Modifier.padding(10.dp),
+            style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 @Composable

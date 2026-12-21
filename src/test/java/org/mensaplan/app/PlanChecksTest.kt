@@ -1,0 +1,67 @@
+package org.mensaplan.app
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import org.junit.Assert.*
+import org.junit.Test
+
+class PlanChecksTest {
+    @Test fun delaysEscalateWithoutCheckingOrExtendingDuringLockout() {
+        var state = PinAttempts()
+        var now = 100_000L
+        for (delay in listOf(0L, 0L, 30L, 60L, 120L, 240L, 300L, 300L)) {
+            val (next, error) = state.verify("00000", now) { "12345" }
+            assertNotNull(error)
+            assertEquals(delay, next.secondsLeft(now))
+            state = next
+            if (delay > 0) {
+                now += delay * 1000
+                assertEquals(1L, state.secondsLeft(now - 1))
+                val blocked = state.verify("12345", now - 1) { error("PIN read while locked") }
+                assertEquals(state, blocked.first)
+                assertNotNull(blocked.second)
+            }
+        }
+        val success = state.verify("12345", now) { "12345" }
+        assertNull(success.second)
+        assertEquals(PinAttempts(), success.first)
+    }
+
+    @Test fun missingPinAndIncompleteInputDoNotCount() {
+        val state = PinAttempts(2)
+        assertEquals(state, state.verify("12345", 10) { null }.first)
+        assertEquals(state, state.verify("123", 10) { "12345" }.first)
+    }
+
+    @Test fun hiddenDatesIncludeBookedAndDeliveredOnlyOnce() {
+        val day = LocalDate.of(2026, 12, 14)
+        val meal = Meal(day.toString(), "1", "Reis", true)
+        val tuesday = meal.copy(date = day.plusDays(1).toString())
+        val wed = meal.copy(date = day.plusDays(2).toString(), booked = false, reason = "Bestellung geliefert")
+        val plan = Week(meal.date, listOf(wed, meal, tuesday, tuesday.copy(line = "2"),
+            meal.copy(date = day.plusDays(3).toString(), booked = false)))
+        assertEquals(listOf(day.plusDays(1), day.plusDays(2)),
+            plan.studentView().hiddenOrderDates(setOf(DayOfWeek.MONDAY)))
+        assertTrue(plan.hiddenOrderDates(DayOfWeek.entries.toSet()).isEmpty())
+    }
+
+    @Test fun warningStartsAtExactly48Hours() {
+        val plan = Week("2026-12-14", emptyList(), stamp = 1000)
+        val limit = 1000L + 48 * 3600000L
+        assertFalse(plan.isStale(limit - 1))
+        assertTrue(plan.isStale(limit))
+        assertFalse(plan.copy(stamp = limit).isStale(limit))
+    }
+
+    @Test fun changeOnlyAllowsSwitchingAnExistingOrder() {
+        val date = LocalDate.of(2026, 12, 14)
+        val first = Meal(date.toString(), "1", "Reis", true, open = true, quantity = 1)
+        val other = first.copy(line = "2", title = "Suppe", booked = false, quantity = 0)
+        val week = Week(first.date, listOf(first, other))
+        val rights = setOf(StudentPermission.CHANGE)
+        assertEquals("Umbuchen", studentAction(week.action(other, date), rights))
+        assertNull(studentAction(week.action(first, date), rights))
+        assertNull(studentAction(week.copy(meals = listOf(other)).action(other, date), rights))
+        assertNull(studentAction(week.action(other, date.plusDays(1)), rights))
+    }
+}

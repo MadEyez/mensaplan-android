@@ -35,6 +35,8 @@ class StudentModeTest {
     }
 
     @Test fun pinChangeRequiresCurrentPinAndMatchingNewDigits() {
+        fun checkPinChange(current: String, replacement: String, confirmation: String, stored: String?) =
+            PinAttempts().verify(current, 0) { stored }.second ?: checkReplacement(current, replacement, confirmation)
         assertNull(checkPinChange("12345", "01234", "01234", "12345"))
         assertNotNull(checkPinChange("12345", "01234", "01234", null))
         assertNotNull(checkPinChange("12345", "01234", "01234", "54321"))

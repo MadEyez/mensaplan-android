@@ -1,0 +1,3 @@
+• After three incorrect PIN attempts, a short waiting period starts. Further mistakes increase it to a maximum of five minutes.
+• The weekly menu flags orders on hidden days and lets you adjust the weekday filter.
+• A warning appears when the menu was last fetched at least 48 hours ago.

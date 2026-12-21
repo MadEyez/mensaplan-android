@@ -30,6 +30,18 @@ internal fun checkPin(pin: String, confirmation: String, configured: Boolean, st
     }
 
 @Composable
+private fun remainingSeconds(attempts: PinAttempts): Long {
+    var left by remember(attempts) { mutableLongStateOf(attempts.secondsLeft(System.currentTimeMillis())) }
+    LaunchedEffect(attempts) {
+        while (left > 0) {
+            kotlinx.coroutines.delay(1000)
+            left = attempts.secondsLeft(System.currentTimeMillis())
+        }
+    }
+    return left
+}
+
+@Composable
 internal fun StudentPinDialog(
     vm: PlanModel, accountAccess: Boolean, dismiss: () -> Unit, success: () -> Unit
 ) {
@@ -42,6 +54,7 @@ internal fun StudentPinDialog(
         create -> "PIN speichern und aktivieren"
         else -> "Aktivieren"
     }
+    val wait = remainingSeconds(vm.attempts)
     val cancel = { if (!vm.busy) dismiss() }
     AlertDialog(onDismissRequest = cancel,
         title = { Text("Schülermodus") },
@@ -54,7 +67,9 @@ internal fun StudentPinDialog(
                 if (create) Text("Lege eine fünfstellige PIN fest. Du brauchst sie bei jedem Wechsel.")
                 PinField(if (create) "Neue PIN" else "PIN", pin) { pin = it; error = null }
                 if (create) PinField("PIN wiederholen", repeatPin) { repeatPin = it; error = null }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (wait > 0) Text("Zu viele Fehlversuche. Noch $wait Sekunden warten.",
+                    color = MaterialTheme.colorScheme.error)
+                else error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
@@ -65,14 +80,13 @@ internal fun StudentPinDialog(
                     repeatPin = ""
                     if (result == null) success()
                 }
-            }, enabled = !vm.busy && validPin(pin) && (!create || validPin(repeatPin))) { Text(action) }
+            }, enabled = !vm.busy && wait == 0L && validPin(pin) && (!create || validPin(repeatPin))) { Text(action) }
         },
         dismissButton = { TextButton(cancel, enabled = !vm.busy) { Text("Abbrechen") } })
 }
 
-internal fun checkPinChange(current: String, replacement: String, confirmation: String, stored: String?): String? =
-    checkPin(current, "", true, stored)
-        ?: checkPin(replacement, confirmation, false, null)
+internal fun checkReplacement(current: String, replacement: String, confirmation: String): String? =
+    checkPin(replacement, confirmation, false, null)
         ?: if (current == replacement) "Bitte eine andere PIN wählen." else null
 
 @Composable
@@ -81,6 +95,7 @@ internal fun ChangePinDialog(vm: PlanModel, dismiss: () -> Unit) {
     var replacement by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    val wait = remainingSeconds(vm.attempts)
     val cancel = { if (!vm.busy) dismiss() }
     AlertDialog(onDismissRequest = cancel,
         title = { Text("PIN ändern") },
@@ -90,7 +105,9 @@ internal fun ChangePinDialog(vm: PlanModel, dismiss: () -> Unit) {
                 PinField("Bisherige PIN", current) { current = it; error = null }
                 PinField("Neue PIN", replacement) { replacement = it; error = null }
                 PinField("Neue PIN wiederholen", confirmation) { confirmation = it; error = null }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (wait > 0) Text("Zu viele Fehlversuche. Noch $wait Sekunden warten.",
+                    color = MaterialTheme.colorScheme.error)
+                else error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
@@ -101,7 +118,7 @@ internal fun ChangePinDialog(vm: PlanModel, dismiss: () -> Unit) {
                 current = ""
                 replacement = ""
                 confirmation = ""
-            }, enabled = !vm.busy && validPin(current) && validPin(replacement) && validPin(confirmation)) {
+            }, enabled = !vm.busy && wait == 0L && validPin(current) && validPin(replacement) && validPin(confirmation)) {
                 Text("PIN speichern")
             }
         },

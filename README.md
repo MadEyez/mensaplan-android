@@ -26,6 +26,8 @@ Mit **Umbuchen** allein darf dein Kind an einem bereits gebuchten Tag das Gerich
 
 Unter **Konto → Zugriff und Anmeldung → PIN ändern** gibst du die bisherige PIN und zweimal eine neue fünfstellige PIN ein. Das geht auch bei deaktiviertem Schülermodus. Der Modus und die Freigaben bleiben erhalten.
 
+Nach drei falschen PIN-Eingaben musst du 30 Sekunden warten. Jeder weitere Fehlversuch verlängert die nächste Pause auf 60, 120, 240 und höchstens 300 Sekunden. Die Wartezeit gilt auch nach einem App-Neustart und beim Ändern der PIN. Eine richtige PIN setzt den Zähler zurück.
+
 Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Löschen der Android-App-Daten entfernt auch die PIN, alle lokalen Pläne und gespeicherten Anmeldungen.
 
 ## Ansichten mit Beispieldaten
@@ -43,13 +45,13 @@ Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Lös
 
 ## Im Alltag
 
-- **Planen.** Wische nach links oder rechts, nutze die Pfeile oder springe mit „Heute“ zurück. Samstags und sonntags öffnet sich standardmäßig die Folgewoche. Unter **Wochentage** wählst du die sichtbaren Tage pro Konto aus. Mit **Alle Tage** und **Übernehmen** setzt du die Auswahl zurück. Ausgeblendete Bestellungen bleiben bestehen. „Nur gebucht“ lässt sich zusätzlich einschalten. Die frühere Einstellung für Dienstag wird übernommen.
+- **Planen.** Wische nach links oder rechts, nutze die Pfeile oder springe mit „Heute“ zurück. Samstags und sonntags öffnet sich standardmäßig die Folgewoche. Unter **Wochentage** wählst du die sichtbaren Tage pro Konto aus. Mit **Alle Tage** und **Übernehmen** setzt du die Auswahl zurück. Ausgeblendete Bestellungen bleiben bestehen. Der Wochenplan nennt die betroffenen Tage. Tippe auf den Hinweis, um den Filter anzupassen. „Nur gebucht“ lässt sich zusätzlich einschalten. Die frühere Einstellung für Dienstag wird übernommen.
 - **Verfügbarkeit.** Der Plan zeigt buchbare Gerichte sowie bestellte und gelieferte Gerichte. Fehlt bei einer Bestellung der Name des Gerichts, steht dort „Essen gebucht“ oder „Essen geliefert“. An Tagen ohne Angebot siehst du „Kein Essen buchbar“. Mit „Nur gebucht“ steht an Tagen ohne Bestellung „Keine Bestellung“.
 - **Gerichte erkennen.** Tippe auf das Herz für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Tippe auf das kleine Kennzeichen am Bild, um seine Bedeutung zu lesen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
 - **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei einem unklaren Ergebnis zuerst im Portal nachsehen.
 - **Konten wechseln.** Tippe auf den Namen neben „Mensaplan“ oder auf das Personensymbol oben rechts. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
 - **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Konto → Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.
-- **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto.
+- **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Ab 48 Stunden weist die App auf möglicherweise veraltete Daten hin. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto.
 
 ## Grenzen
 

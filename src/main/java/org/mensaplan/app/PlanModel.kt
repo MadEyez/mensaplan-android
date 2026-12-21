@@ -93,14 +93,31 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
 
     internal val hasPin get() = student || pins.contains("student")
 
+    internal var attempts by mutableStateOf(PinAttempts(
+        settings.getInt("pinFailures", 0), settings.getLong("pinUntil", 0L)
+    ))
+        private set
+
+    private suspend fun verifyExistingPin(pin: String): String? {
+        val (next, error) = withContext(Dispatchers.IO) {
+            attempts.verify(pin, System.currentTimeMillis()) { pins.password("student") }
+        }
+        if (next != attempts) {
+            attempts = next
+            settings.edit {
+                putInt("pinFailures", next.failures)
+                putLong("pinUntil", next.until)
+            }
+        }
+        return error
+    }
+
     internal fun verifyStudentPin(pin: String, confirmation: String, accountAccess: Boolean, done: (String?) -> Unit) = runTask {
         val generation = accessGeneration
         val configured = accountAccess || hasPin
         if (student != accountAccess) return@runTask done("Bitte das Kontomenü erneut öffnen.")
-        val error = withContext(Dispatchers.IO) {
-            val stored = if (configured) pins.password("student") else null
-            checkPin(pin, confirmation, configured, stored)?.let { return@withContext it }
-            if (accountAccess) return@withContext null
+        val validation = if (configured) verifyExistingPin(pin) else checkPin(pin, confirmation, false, null)
+        val error = if (validation != null || accountAccess) validation else withContext(Dispatchers.IO) {
             try {
                 if (!configured) pins.save("student", pin)
                 check(settings.edit().putBoolean("student", true).commit())
@@ -120,16 +137,16 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     internal fun changeStudentPin(current: String, replacement: String, confirmation: String,
                                   done: (String?) -> Unit) = runTask {
         val generation = accessGeneration
-        val error = withContext(Dispatchers.IO) {
-            checkPinChange(current, replacement, confirmation, pins.password("student"))
-                ?.let { return@withContext it }
-            try {
-                pins.save("student", replacement)
-                null
-            } catch (_: Exception) {
-                "Die neue PIN konnte nicht gespeichert werden."
+        val error = verifyExistingPin(current)
+            ?: checkReplacement(current, replacement, confirmation)
+            ?: withContext(Dispatchers.IO) {
+                try {
+                    pins.save("student", replacement)
+                    null
+                } catch (_: Exception) {
+                    "Die neue PIN konnte nicht gespeichert werden."
+                }
             }
-        }
         if (error == null) notice = "PIN geändert."
         if (generation == accessGeneration) done(error)
     }

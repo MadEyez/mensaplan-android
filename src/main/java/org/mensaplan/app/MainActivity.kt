@@ -1,6 +1,7 @@
 package org.mensaplan.app
 
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
 import androidx.core.content.edit
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -41,6 +42,16 @@ import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<PlanModel>()
+    private fun openWidget(request: android.content.Intent) {
+        val id = request.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+        if (id > 0) lifecycleScope.launch { model.openWidget(id) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openWidget(intent)
+    }
+
     override fun onPause() {
         model.lockStudentAccess()
         super.onPause()
@@ -48,6 +59,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openWidget(intent)
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
         setContent {
@@ -291,7 +303,8 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                     if (vm.sample) {
                         Text(start.range(), Modifier.tip(tour, Tip.Week), style = MaterialTheme.typography.titleMedium)
                     } else {
-                        WeekBar(start, links, enabled, Modifier.tip(tour, Tip.Week)) { target ->
+                        val weekTip = if (tour?.current == Tip.Widget) Tip.Widget else Tip.Week
+                        WeekBar(start, links, enabled, Modifier.tip(tour, weekTip)) { target ->
                             scope.launch { pager.animateScrollToPage(pages.indexOf(target)) }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import java.io.IOException
 import java.time.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -45,6 +46,7 @@ private val demoWeeks = listOf(demo, Week("2026-05-04", listOf(
 ))).associateBy { LocalDate.parse(it.start) }
 
 class PlanModel(app: Application) : AndroidViewModel(app) {
+    private val context = app
     private val sessions = Sessions()
     private val vault = LoginVault(app)
     val remembered get() = vault.contains(user)
@@ -79,6 +81,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     internal fun savePermissions(value: Set<StudentPermission>) {
         settings.edit { putStringSet("studentPermissions", value.map { it.name }.toSet()) }
         permissions = value
+        context.refreshWidgets()
         confirm = null
     }
 
@@ -170,6 +173,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     internal fun chooseAppearance(value: Appearance) {
         settings.edit { putString("appearance", value.name) }
         appearance = value
+        context.refreshWidgets()
     }
 
     private var account by mutableStateOf(settings.getString("last", null))
@@ -212,12 +216,16 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
 
     init {
         if (active) {
+            account?.let { context.registerWidgetAccount(it) }
             week = cached(initialWeek(today())) ?: dates().lastOrNull()?.let { cached(it) }
             loginScreen = week == null
         }
         runTask {
             val names = withContext(Dispatchers.IO) { vault.restore() }
-            names.forEach(sessions::restore)
+            names.forEach {
+                sessions.restore(it)
+                context.registerWidgetAccount(accountId(it))
+            }
             val last = names.find { accountId(it) == account }
             if (last != null || names.isNotEmpty()) activate(last ?: names.first())
         }
@@ -241,6 +249,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     fun put(key: String, value: String) {
         if (student && key != "alias" && !studentPreferenceAllowed(key, permissions)) return
         store().edit { putString(key, value) }
+        if (key == "alias" || key.startsWith("icon:")) context.refreshWidgets()
         revision++
     }
 
@@ -258,6 +267,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
                 }
                 vault.remove(user)
                 sessions.remove(user)
+                context.removeWidgetAccount(account, false)
                 online = false
                 live = false
                 notice = "Anmeldung fehlgeschlagen oder Sitzung abgelaufen. Bitte erneut anmelden."
@@ -275,6 +285,10 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
                 revision++
                 progress = ""
                 busy = false
+                if (online && user in users) {
+                    context.registerWidgetAccount(accountId(user))
+                }
+                context.refreshWidgets()
             }
         }
     }
@@ -295,9 +309,38 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         activate(name)
     }
 
+    suspend fun openWidget(id: Int) {
+        snapshotFlow { busy }.first { !it }
+        val target = context.widgetAccount(id) ?: return
+        val name = users.firstOrNull { accountId(it) == target }
+        val start = monday(today())
+        if (sample) exitDemo()
+        if (name != null && target != account) {
+            runTask { activate(name, start) }
+            return
+        }
+        if (target != account) {
+            if (student) return
+            online = false
+            live = false
+            user = ""
+            account = target
+            settings.edit { putString("last", target) }
+            week = cached(start) ?: dates().lastOrNull()?.let { cached(it) }
+            setup = false
+            revision++
+        }
+        confirm = null
+        icons = null
+        if (online || week != null) {
+            loginScreen = false
+            load(start)
+        }
+    }
+
     fun switchTo(name: String) = runTask { activate(name) }
 
-    private suspend fun activate(name: String) {
+    private suspend fun activate(name: String, start: LocalDate = initialWeek(today())) {
         require(name in users)
         user = name
         account = accountId(name)
@@ -307,9 +350,9 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         settings.edit { putString("last", account) }
         online = true
         loginScreen = false
-        week = cached(initialWeek(today())) ?: dates().lastOrNull()?.let { cached(it) }
+        week = cached(start) ?: dates().lastOrNull()?.let { cached(it) }
         setup = !student && preference("configured").isEmpty()
-        fetch(initialWeek(today()))
+        fetch(start)
     }
     private data class OfflinePlan(val account: String?, val week: Week?)
     private var beforeDemo: OfflinePlan? = null
@@ -344,6 +387,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         if (busy) return
         if (erase) store().edit { clear() }
         settings.edit { remove("last") }
+        context.removeWidgetAccount(account, all)
         if (all) {
             vault.clear()
             sessions.clear()

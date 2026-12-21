@@ -16,6 +16,17 @@ Du öffnest **Konto** über das Personensymbol oben rechts. Dort findest du **Ar
 
 Unter **Konto → Einstellungen → Erscheinungsbild** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät. In der Offline-Demo findest du die Auswahl über das halb ausgefüllte Kreissymbol oben rechts.
 
+## Widgets auf dem Startbildschirm
+
+1. Melde dich in der App an und lade den Wochenplan. Für mehrere Konten helfen kurze Anzeigenamen unter **Konto → Einstellungen**.
+2. Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle **Widgets → Mensaplan**. **Heute** startet mit 2 × 2 Feldern, **Heute und morgen** mit 4 × 2.
+3. Wähle das Konto für dieses Widget. Weitere Widgets können andere Konten zeigen. Die Größe lässt sich je nach Launcher über die Ziehpunkte ändern.
+4. Tippe auf das Widget, um die Woche in der App zu öffnen. Zum Aktualisieren eines fehlenden oder veralteten Plans öffne die App und lade die Woche neu.
+
+Das Widget bevorzugt bestellte Gerichte. Ohne Bestellung erscheint, soweit vorhanden, das erste buchbare Angebot mit „Nicht gebucht“. Eine Zahl mit Pluszeichen steht für weitere Gerichte. Die Filter im Wochenplan ändern das Widget nicht. Es übernimmt die Gerichtssymbole und das Erscheinungsbild der App. Preise, Guthaben und Portalhinweise bleiben verborgen.
+
+Das Widget liest nur gespeicherte Daten. Änderungen in der App aktualisieren die Anzeige. Android kann die Aktualisierung zum Tageswechsel verzögern. Im Schülermodus ist nur das aktive Konto sichtbar. Andere Widgets zeigen dann „Konto nicht aktiv“. Nach dem Abmelden werden die betreffenden Gerichte ausgeblendet.
+
 ## Schülermodus
 
 Wähle im Wochenplan **Konto → Zugriff und Anmeldung → PIN festlegen und Schülermodus aktivieren**. Gib beim ersten Aktivieren fünf Ziffern ein und wiederhole sie. Ein Schloss neben dem Personensymbol zeigt den aktiven Modus an. Zum Öffnen des Kontomenüs über den Namen oder das Personensymbol brauchst du die PIN. Im geöffneten Kontomenü kannst du den Schülermodus ohne zweite PIN-Eingabe deaktivieren. Solange der Schülermodus aktiv ist, sperrt sich das Kontomenü wieder, sobald du es schließt oder die App verlässt. Das gilt auch beim Wechsel zu einer anderen App. Der Modus gilt für alle Konten auf diesem Gerät und bleibt nach einem Neustart aktiv.
@@ -38,7 +49,7 @@ Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Lös
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="30%" alt="Symbole für Gerichte auswählen">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="30%" alt="Auswahl der Wochentage">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Design im Wochenplan auswählen">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Startbildschirm mit den Widgets „Heute“ und „Heute und morgen“ für zwei Konten">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Essenspreise pro Konto einschalten">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Wochenplan mit verfügbaren Essenspreisen">
 </p>

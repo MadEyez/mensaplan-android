@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp" android:minHeight="110dp"
+    android:targetCellWidth="2" android:targetCellHeight="2"
+    android:minResizeHeight="58dp" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+    android:updatePeriodMillis="1800000" android:widgetFeatures="reconfigurable"
+    android:initialLayout="@layout/widget_plan" android:previewLayout="@layout/preview_today"
+    android:configure="org.mensaplan.app.WidgetSetup" />

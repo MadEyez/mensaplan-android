@@ -1,5 +1,6 @@
 Was gibt es diese Woche zu essen? Mensaplan zeigt dir die Gerichte deiner Einrichtung, deine Bestellungen und dein Guthaben. Wische zur nächsten Woche oder lass dir nur gebuchte Gerichte anzeigen.
 
+• Wähle für den Startbildschirm „Heute“ oder „Heute und morgen“. Jedes Widget zeigt den gespeicherten Plan eines Kontos. Ein Tipp öffnet den Wochenplan. Im Schülermodus ist nur das aktive Konto sichtbar.
 • Der Plan zeigt buchbare Gerichte und deine bisherigen Bestellungen. An Tagen ohne Angebot siehst du einen Hinweis.
 • Unter „Wochentage“ wählst du pro Konto, welche Tage sichtbar sind. Der Plan weist auf Bestellungen an ausgeblendeten Tagen und auf Daten ab 48 Stunden Alter hin.
 • Bestellen, umbuchen und stornieren. Vor der Bestätigung siehst du Konto, Datum und Gericht.

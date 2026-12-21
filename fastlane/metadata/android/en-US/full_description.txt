@@ -1,5 +1,6 @@
 Mensaplan is an unofficial Android client for meinIBS. The app interface is in German. Try two weeks of sample menus in the offline demo without signing in. After leaving the demo, use “Zurück zum Plan” to return to your previous offline menu.
 
+• Choose between two home screen widgets, “Today” and “Today and tomorrow”. Each shows saved meals for one account. Tap to open the weekly menu. Student mode only shows the active account.
 • The menu shows available meals and existing orders. A short message marks days with no meals available.
 • Choose which days of the week to show for each account. The app flags orders on hidden days and menus last fetched at least 48 hours ago.
 • Swipe between weeks, check your balance and filter the menu to show only your orders.

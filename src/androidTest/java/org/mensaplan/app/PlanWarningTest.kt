@@ -13,6 +13,8 @@ class PlanWarningTest {
         val context = instrumentation.targetContext
         val settings = context.getSharedPreferences("settings", 0)
         val account = "synthetic-warning-test"
+        val widgets = context.getSharedPreferences("widgets", 0)
+        val originalAccounts = widgets.getStringSet("accounts", null)
         val plan = context.getSharedPreferences("plan-$account", 0)
         check(!settings.contains("last") && !settings.contains("student") && plan.all.isEmpty())
         val start = initialWeek(today())
@@ -49,6 +51,7 @@ class PlanWarningTest {
         } finally {
             settings.edit().remove("last").remove("student").commit()
             plan.edit().clear().commit()
+            widgets.edit().putStringSet("accounts", originalAccounts).commit()
         }
     }
 }

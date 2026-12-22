@@ -69,7 +69,7 @@ val checkFdroidMetadata by tasks.registering {
             check(metadataDir.file("short_description.txt").asFile.readText().trim().length <= 80)
             check(metadataDir.file("changelogs/$appCode.txt").asFile.readText().trim().length <= 500)
             check(metadataDir.file("full_description.txt").asFile.readText().trim().length <= 4000)
-            check(metadataDir.file("title.txt").asFile.readText().trim() == "Mensaplan")
+            check(metadataDir.file("title.txt").asFile.readText().trim() == "Mahlzeit")
             check(metadataDir.file("images/icon.png").asFile.isFile)
             check(metadataDir.dir("images/phoneScreenshots").asFile.listFiles().orEmpty().count { it.extension == "png" } >= 2)
         }

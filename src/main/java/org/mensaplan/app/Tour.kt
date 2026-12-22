@@ -22,15 +22,15 @@ internal enum class Tip(val title: String, val body: String) {
     Login("Dein Zugang", "Gib hier deinen meinIBS-Benutzernamen und darunter dein Passwort ein."),
     Keep("Angemeldet bleiben", "Auf deinem eigenen Gerät kannst du die Zugangsdaten verschlüsselt speichern."),
     Demo("Erst ausprobieren", "In der Offline-Demo kannst du ohne Anmeldung durch zwei Wochen blättern und Gerichte bewerten."),
-    Account("Dein Konto", "Über das Personensymbol öffnest du das Konto. Unter „Einstellungen“ wählst du das Erscheinungsbild und kannst die Essenspreise unter den Herzen einblenden."),
-    Balance("Dein Guthaben", "Dein Guthaben steht links neben dem Personensymbol und bleibt beim Scrollen sichtbar. Bei gespeicherten Plänen gilt der Betrag vom letzten Abruf."),
+    Account("Dein Konto", "Über das Personensymbol öffnest du das Konto. Unter „Einstellungen“ kannst du die Essenspreise einblenden. Über das Kreissymbol oben rechts wechselst du zwischen Hell, Dunkel und Systemstandard."),
+    Balance("Dein Guthaben", "Dein Guthaben steht neben deinem Kontonamen und bleibt beim Scrollen sichtbar. Bei gespeicherten Plänen gilt der Betrag vom letzten Abruf."),
     Student("Schülermodus", "Unter „Zugriff und Anmeldung“ legst du die PIN fest oder änderst sie. Mit „Rechte im Schülermodus“ gibst du Buchungen, Essenspreise und Guthaben einzeln frei. Das Schloss zeigt den aktiven Modus an. Nach einem App-Wechsel ist das Kontomenü wieder gesperrt."),
     Week("Wochen wechseln", "Wische nach links für die nächste Woche oder nach rechts für die vorige."),
-    Widget("Widgets", "Halte eine freie Stelle auf dem Startbildschirm gedrückt. Wähle unter „Widgets → Mensaplan“ die Ansicht „Heute“ oder „Heute und morgen“ und ein Konto. Tippe auf das Widget, um den Wochenplan zu öffnen."),
+    Widget("Widgets", "Halte eine freie Stelle auf dem Startbildschirm gedrückt. Wähle unter „Widgets → Mahlzeit“ die Ansicht „Heute“ oder „Heute und morgen“ und ein Konto. Tippe auf das Widget, um den Wochenplan zu öffnen."),
     Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Unter „Wochentage“ wählst du die Tage für dieses Konto. Ein Hinweis nennt ausgeblendete Tage mit Bestellungen. Tippe darauf, um den Filter zu ändern."),
-    Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern. Das kleine Kennzeichen verrät zum Beispiel, ob ein Gericht vegetarisch ist."),
-    Heart("Gerichte bewerten", "Tippe auf das Herz, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
-    Order("Bestellen, umbuchen und stornieren", "Prüfe Konto, Datum und Gericht im Dialog. Erst nach deiner Bestätigung wird die Änderung gesendet.")
+    Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern. Das Kennzeichen unter dem Namen verrät zum Beispiel, ob ein Gericht vegetarisch ist."),
+    Heart("Gerichte bewerten", "Tippe auf das Herz am Bild, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
+    Order("Bestellen, umbuchen und stornieren", "Tippe beim gewünschten Gericht auf „Umbuchen“. Schalte dafür „Nur gebucht“ aus. Prüfe Konto, Datum und Gericht im Dialog. Erst nach deiner Bestätigung wird die Änderung gesendet.")
 }
 
 internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
@@ -39,7 +39,8 @@ internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
         !it.placeholder && (vm.week?.showMeal(it, vm.preference("booked") == "true", vm.sample) == true) &&
             LocalDate.parse(it.date).dayOfWeek in weekdays
     }
-    val dish = meals.firstOrNull()
+    // A booked meal anchors today's card even when a different menu line comes first.
+    val dish = meals.firstOrNull { it.date == today().toString() && it.booked } ?: meals.firstOrNull()
     val order = if (vm.online && vm.live) meals.firstOrNull { vm.week?.action(it) != null } else null
     val tips = buildList {
         if (vm.loginScreen) {
@@ -55,13 +56,13 @@ internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
                 }
             }
             add(Tip.Week)
-            if (!vm.sample) add(Tip.Widget)
             add(Tip.Filter)
             if (dish != null) {
                 add(Tip.Icon)
                 add(Tip.Heart)
             }
             if (order != null) add(Tip.Order)
+            if (!vm.sample) add(Tip.Widget)
         }
     }
     val current = tips.getOrNull(step)

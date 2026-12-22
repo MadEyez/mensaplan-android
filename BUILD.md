@@ -1,4 +1,4 @@
-# Mensaplan für Android bauen
+# Mahlzeit für Android bauen
 
 Du benötigst JDK 17, Android SDK Platform 35 und Android SDK Build Tools 35.0.0.
 Setze `ANDROID_HOME` auf das SDK-Verzeichnis. Führe die Befehle im Projektstamm aus.
@@ -11,6 +11,7 @@ Der Gradle-Wrapper lädt beim ersten Aufruf Gradle und die benötigten Abhängig
 ```
 
 Die APK liegt unter `build/outputs/apk/debug/Mensaplan-debug.apk`.
+Der technische Dateiname bleibt für den bisherigen F-Droid-Downloadpfad bei `Mensaplan`. Der App-Name ist seit Version 1.1.0 „Mahlzeit“. Die Paket-ID bleibt `org.mensaplan.app`.
 Für Gerätetests einen leeren Testemulator starten und mit `adb devices` prüfen,
 dass nur dieser Emulator verbunden ist. Dann die Tests ausführen.
 

@@ -2,9 +2,9 @@
     android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
     android:orientation="vertical" android:gravity="center">
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/preview_tomorrow" android:textSize="12sp" android:textColor="#285F8A" />
+        android:text="@string/preview_tomorrow" android:textSize="12sp" android:textColor="#2340D9" />
     <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:padding="6dp" android:src="@drawable/dish_gratin" android:importantForAccessibility="no" />
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/preview_gratin" android:textStyle="bold" android:textColor="#193550" />
+        android:text="@string/preview_gratin" android:textStyle="bold" android:textColor="#15202B" />
 </LinearLayout>

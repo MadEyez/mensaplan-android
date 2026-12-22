@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,19 +75,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            MaterialTheme(colorScheme = if (dark) darkColorScheme(
-                primary = Color(0xFFA3D3FA), onPrimary = Color(0xFF10344D),
-                onSurface = Color(0xFFE6F2FC), onBackground = Color(0xFFE6F2FC),
-                onSurfaceVariant = Color(0xFFB4CCDE), outlineVariant = Color(0xFF334B60),
-                onSecondaryContainer = Color(0xFFE1F2FF), secondaryContainer = Color(0xFF245473),
-                tertiary = Color(0xFF85DCB9), background = Color(0xFF101D28), surface = Color(0xFF182B3B)
-            ) else lightColorScheme(
-                primary = Color(0xFF285F8A), onPrimary = Color.White,
-                background = Color(0xFFF4F8FC), onBackground = Color(0xFF193550),
-                surface = Color.White, onSurfaceVariant = Color(0xFF526D83), onSurface = Color(0xFF193550),
-                secondaryContainer = Color(0xFFD4EAFB), onSecondaryContainer = Color(0xFF193550),
-                tertiary = Color(0xFF086347), outlineVariant = Color(0xFFDCE8F1)
-            )) {
+            MaterialTheme(colorScheme = if (dark) Mahlzeit.dark else Mahlzeit.light) {
                 val prefs = remember { getSharedPreferences("guide", MODE_PRIVATE) }
                 val section = when {
                     model.loginScreen -> "login"
@@ -103,7 +92,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Scaffold { padding ->
-                    Column(Modifier.padding(padding).imePadding().fillMaxSize().padding(horizontal = 16.dp)) {
+                    Column(Modifier.padding(padding).imePadding().fillMaxSize().padding(horizontal = 14.dp)) {
                         Box(Modifier.fillMaxWidth().height(4.dp)) {
                             if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
@@ -134,11 +123,11 @@ private fun Login(vm: PlanModel, guide: Tour) {
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Color(0xFF153854)) {
+            Surface(shape = RoundedCornerShape(20.dp), color = Mahlzeit.blue) {
                 Image(painterResource(R.drawable.lunch), null, Modifier.size(76.dp))
             }
             Column {
-                Text("Mensaplan", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Mahlzeit!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("Inoffizieller meinIBS-Zugang", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -182,7 +171,7 @@ private fun Login(vm: PlanModel, guide: Tour) {
     }
 }
 
-private fun LocalDate.label(pattern: String) = format(DateTimeFormatter.ofPattern(pattern, Locale.GERMANY))
+internal fun LocalDate.label(pattern: String) = format(DateTimeFormatter.ofPattern(pattern, Locale.GERMANY))
 internal fun LocalDate.range() = "KW " + get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) + " · " +
     label("dd.MM.") + " – " + plusDays(6).label("dd.MM.yyyy")
 
@@ -209,46 +198,36 @@ private fun Plan(vm: PlanModel, guide: Tour) {
     val shortName = vm.headerName
     val showPrices = vm.showPrices
     val showBalance = !vm.sample && vm.allows(StudentPermission.BALANCE)
-    val showAppearance = (vm.student || vm.sample) && vm.allows(StudentPermission.THEME)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val accountModifier = Modifier.weight(1f).tip(guide, Tip.Account).heightIn(min = 48.dp)
-            .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { openAccounts() }
-        // Accessibility can query the outgoing header after logout has cleared the account.
-        val accountLabel = vm.accountLabel
-        val accountName = Modifier.semantics { contentDescription = accountLabel }
-        val density = LocalDensity.current
-        val compact = LocalConfiguration.current.screenWidthDp / density.fontScale < 350
-        if (showBalance || compact || showAppearance) {
-            Column(accountModifier.padding(end = if (showBalance) 8.dp else 0.dp), verticalArrangement = Arrangement.Center) {
-                Text("Mensaplan", fontWeight = FontWeight.Bold,
-                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(shortName, accountName, color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleSmall, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            if (showBalance) Column(Modifier.padding(end = 8.dp).tip(guide, Tip.Balance), horizontalAlignment = Alignment.End) {
-                Text("Guthaben", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(week?.balance ?: "unbekannt", style = MaterialTheme.typography.titleSmall)
-            }
-        } else {
-            Row(accountModifier, verticalAlignment = Alignment.CenterVertically) {
-                Text("Mensaplan · ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                Text(shortName, accountName.weight(1f), color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
+    val accountLabel = vm.accountLabel
+    val scale = LocalDensity.current.fontScale
+    val compactHeader = LocalConfiguration.current.screenWidthDp / scale < 350
+    val title: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier.tip(guide, Tip.Account).heightIn(min = 48.dp)
+            .clickable(enabled = free && !vm.sample, onClickLabel = "Konten öffnen") { openAccounts() }) {
+            Text("Mahlzeit!", fontWeight = FontWeight.Black, fontSize = if (compactHeader) 26.sp else 34.sp, lineHeight = if (compactHeader) 30.sp else 38.sp)
+            val balance = if (showBalance) " · Guthaben " + (week?.balance ?: "unbekannt") else ""
+            Text(shortName + balance, Modifier.tip(guide, Tip.Balance).semantics {
+                contentDescription = accountLabel + balance
+            }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
-        if (showAppearance) AppearanceButton(vm)
-        if (vm.sample) {
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        title(Modifier.weight(1f))
+        if (vm.allows(StudentPermission.THEME)) AppearanceButton(vm)
+        if (vm.sample && compactHeader) {
+            IconButton(vm::exitDemo, enabled = free, modifier = Modifier
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))) {
+                Icon(painterResource(R.drawable.close_demo), "Demo beenden")
+            }
+        } else if (vm.sample) {
             TextButton(vm::exitDemo, enabled = free, contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Text("Demo beenden")
             }
         } else {
-            IconButton({ openAccounts() }, Modifier.tip(guide, Tip.Student).width(if (vm.student) 56.dp else 48.dp),
-                enabled = free, colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)) {
-                Row(Modifier.offset(x = if (showAppearance) (-4).dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ openAccounts() }, Modifier.tip(guide, Tip.Student).width(if (vm.student) 56.dp else 48.dp)
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)), enabled = free) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.ic_account_circle), "Konto öffnen", Modifier.size(24.dp))
                     if (vm.student) Icon(painterResource(R.drawable.student_lock), "Schülermodus aktiv", Modifier.size(16.dp))
                 }
@@ -282,9 +261,13 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             val enabled = active && free && !pager.isScrollInProgress
             val list = rememberLazyListState()
             val tour = guide.takeIf { active && !vm.student }
+            val currentDay = today().toString()
+            val highlight = source?.day(currentDay).orEmpty().any {
+                !it.placeholder && source != null && source.showMeal(it, booked, vm.sample)
+            }
             val days = page?.meals.orEmpty().groupBy { it.date }.filterKeys {
                 LocalDate.parse(it).dayOfWeek in weekdays
-            }
+            }.toSortedMap(compareBy<String> { !highlight || it != currentDay }.thenBy { it })
             val hidden = remember(page, weekdays) { page?.hiddenOrderDates(weekdays).orEmpty() }
             LaunchedEffect(tour) {
                 val tip = tour?.current ?: return@LaunchedEffect
@@ -304,7 +287,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         Text(start.range(), Modifier.tip(tour, Tip.Week), style = MaterialTheme.typography.titleMedium)
                     } else {
                         val weekTip = if (tour?.current == Tip.Widget) Tip.Widget else Tip.Week
-                        WeekBar(start, links, enabled, Modifier.tip(tour, weekTip)) { target ->
+                        WeekBar(start, links, enabled, Modifier.tip(tour, weekTip), { vm.load(monday(today())) }) { target ->
                             scope.launch { pager.animateScrollToPage(pages.indexOf(target)) }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -317,7 +300,6 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                                         style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-                            TextButton({ vm.load(monday(today())) }, enabled = enabled) { Text("Heute") }
                             TextButton({ if (vm.online) vm.load(start) else vm.loginScreen = true }, enabled = enabled) {
                                 Text(if (vm.online) "Aktualisieren" else "Anmelden")
                             }
@@ -340,7 +322,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                 }
                 if (!active && page == null) item { Text("Woche wird beim Wechsel geladen …") }
                 if (days.isEmpty() && page != null && free) item { Text("Keine Menüs sichtbar. Filter oder Woche prüfen.") }
-                items(days.keys.toList(), key = { it }) { date ->
+                itemsIndexed(days.keys.toList(), key = { _, date -> date }) { position, date ->
                     val day = LocalDate.parse(date)
                     val rows = days.getValue(date)
                     // Student mode clears ordering flags, so check availability on the original rows.
@@ -348,23 +330,60 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         source != null && source.showMeal(it, booked, vm.sample)
                     }.map { it.line }
                     val visible = rows.filter { it.line in lines }
-                    Card(Modifier.fillMaxWidth().animateItem().animateContentSize(tween(190)), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            val prefix = when (day) { today() -> "Heute · "; today().plusDays(1) -> "Morgen · "; else -> "" }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(prefix + day.label("EEEE"), Modifier.weight(1f), fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleMedium)
-                                Text(day.label("dd.MM."), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelLarge)
+                    val closed = visible.isEmpty() && rows.any {
+                        it.reason.contains("geschlossen", true) || it.message.contains("geschlossen", true)
+                    }
+                    val todayMeals = visible.filter { date == currentDay && !it.placeholder }
+                        .sortedByDescending { it.booked || it.delivered }
+                    val rest = visible - todayMeals.toSet()
+                    val messages = rows.map { it.message }.filter { it.isNotBlank() }.distinct()
+                    val style = MaterialTheme.colorScheme
+                    val offset = if (highlight && days.firstKey() == currentDay) 1 else 0
+                    Column(Modifier.fillMaxWidth().animateItem(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (todayMeals.isNotEmpty()) {
+                            val choosingMeal = todayMeals.none { it.booked || it.delivered }
+                            Surface(color = Mahlzeit.blue, contentColor = Color.White,
+                                shape = RoundedCornerShape(48.dp, 48.dp, 48.dp, 16.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (choosingMeal) Text("Heute gibt’s · " + day.label("dd.MM."),
+                                        fontSize = 20.sp, fontWeight = FontWeight.Black)
+                                    todayMeals.forEachIndexed { index, meal ->
+                                        if (index > 0) HorizontalDivider(color = Color.White.copy(alpha = .3f))
+                                        Dish(vm, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
+                                            active, tour, showPrices, index, blueCard = true)
+                                    }
+                                    messages.forEach { Text(it) }
+                                }
                             }
-                            rows.map { it.message }.filter { it.isNotBlank() }.distinct().forEach { Text(it) }
-                            if (visible.isEmpty()) Text(if (vm.sample && date == "2026-05-01") "Tag der Arbeit · Mensa geschlossen" else if (booked) "Keine Bestellung" else "Kein Essen buchbar")
-                            visible.forEachIndexed { index, meal ->
-                                if (index > 0) HorizontalDivider()
-                                if (meal.placeholder) {
-                                    Text(if (meal.delivered) "Essen geliefert" else "Essen gebucht")
-                                } else Dish(vm, meal, source?.day(date)?.singleOrNull { it.line == meal.line }, active, tour, showPrices)
+                        }
+                        if (closed) {
+                            val note = messages.ifEmpty { listOf(if (vm.sample && date == "2026-05-01")
+                                "Tag der Arbeit · Mensa geschlossen" else "Mensa geschlossen") }
+                            Text(day.label("EE, dd.MM.") + " · " + note.joinToString(" · "),
+                                Modifier.fillMaxWidth().background(Mahlzeit.orange, RoundedCornerShape(40.dp))
+                                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                                color = Mahlzeit.onOrange, fontWeight = FontWeight.ExtraBold)
+                        } else if (rest.isNotEmpty() || visible.isEmpty()) {
+                            val shape = if ((position - offset) % 2 == 0) RoundedCornerShape(16.dp, 48.dp, 16.dp, 16.dp)
+                                else RoundedCornerShape(48.dp, 16.dp, 16.dp, 16.dp)
+                            Surface(color = style.surface, shape = shape) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(day.label("dd"), Modifier.alignByBaseline(), color = style.primary,
+                                            fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 44.sp)
+                                        Text(day.label("EEEE"), Modifier.alignByBaseline(), fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 18.sp)
+                                    }
+                                    if (todayMeals.isEmpty()) messages.forEach { Text(it) }
+                                    if (visible.isEmpty()) Text(if (booked) "Keine Bestellung" else "Kein Essen buchbar")
+                                    rest.forEachIndexed { index, meal ->
+                                        if (index > 0) HorizontalDivider(color = style.background, thickness = 2.dp)
+                                        if (meal.placeholder) Text(if (meal.delivered) "Essen geliefert" else "Essen gebucht")
+                                        else Dish(vm, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
+                                            active, tour, showPrices, position - offset + index)
+                                    }
+                                }
                             }
                         }
                     }
@@ -372,7 +391,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                 if (vm.sample && !vm.student) item {
                     TextButton({ guide.move(0) }) { Text("Anleitung") }
                 }
-                item { Text("Mensaplan " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
+                item { Text("Mahlzeit " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · Inoffiziell",
                     style = MaterialTheme.typography.bodySmall) }
             }
         }
@@ -472,22 +491,28 @@ private fun PlanAgeWarning(page: Week, online: Boolean) {
 }
 
 @Composable
-private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, tour: Tour?, showPrices: Boolean) {
+private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, tour: Tour?, showPrices: Boolean,
+    index: Int, blueCard: Boolean = false) {
+    val ordered = meal.booked || meal.delivered
+    val featured = blueCard && ordered
     val rating = vm.preference("rating:" + meal.key)
     val action = if (active && vm.online && vm.live && original != null) vm.allowedAction(original) else null
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.widthIn(min = 56.dp).heightIn(min = 56.dp)) {
-            IconButton({ vm.icons = meal }, enabled = !meal.placeholder && vm.allows(StudentPermission.ICON), modifier = Modifier.tip(tour?.takeIf { it.dish === meal }, Tip.Icon).semantics { contentDescription = "Symbol ändern" }) {
-                DishIcon(vm.preference("icon:" + meal.key).ifEmpty { meal.automatic })
-            }
-            MenuSymbols(meal, Modifier.align(Alignment.BottomEnd))
+    val width = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale
+    val compact = width < 340
+    val offerBelow = width < 390
+    val picture: @Composable () -> Unit = {
+        val size = if (!featured) 64.dp else if (compact) 88.dp else 128.dp
+        Box(Modifier.size(size)
+                .background(if (featured) Mahlzeit.orange else Mahlzeit.dishes[index.mod(Mahlzeit.dishes.size)],
+                    if (featured) todayBadge else CircleShape)
+                .tip(tour?.takeIf { it.dish === meal }, Tip.Icon)
+                .clickable(enabled = vm.allows(StudentPermission.ICON), onClickLabel = "Symbol ändern") { vm.icons = meal },
+                contentAlignment = Alignment.Center) {
+            DishIcon(vm.preference("icon:" + meal.key).ifEmpty { meal.automatic }, size * .72f)
         }
-        val display = meal.display
-        Column(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 4.dp)) {
-            Text(display.substringBefore('\n').removeSuffix(","), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if ('\n' in display) Text(display.substringAfter('\n'), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Column(Modifier.widthIn(min = 48.dp).heightIn(min = 56.dp)
+    }
+    val heartButton: @Composable () -> Unit = {
+        Column(Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
             .tip(tour?.takeIf { it.dish === meal }, Tip.Heart)
             .clickable(enabled = !meal.placeholder && vm.allows(StudentPermission.RATE),
                 role = androidx.compose.ui.semantics.Role.Button) {
@@ -504,25 +529,86 @@ private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, to
                 (scaleIn(tween(170), initialScale = 0.62f) + fadeIn(tween(140))) togetherWith
                     (scaleOut(tween(100), targetScale = 0.8f) + fadeOut(tween(90)))
             }, label = "Bewertung") { drawable ->
-                Image(painterResource(drawable), null, Modifier.size(28.dp))
+                val background = if (blueCard) Mahlzeit.blue else MaterialTheme.colorScheme.surface
+                val icon = Modifier.background(background, CircleShape).padding(if (featured) 5.dp else 4.dp)
+                Icon(painterResource(drawable), null, icon.size(if (featured) 26.dp else 22.dp),
+                    tint = if (blueCard) Color.White else if (drawable == R.drawable.heart_neutral)
+                        MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
             }
-            if (showPrices) MealPrice(meal)
         }
     }
-    if (action != null || meal.booked || meal.delivered) {
-        val status = when {
-            meal.delivered -> "✓ Geliefert"
-            meal.booked -> "✓ Gebucht"
-            else -> "Nicht gebucht"
+    val display = meal.display
+    val description: @Composable () -> Unit = {
+        Text(display.substringBefore('\n').removeSuffix(","),
+            fontWeight = if (featured) FontWeight.Black else FontWeight.ExtraBold,
+            fontSize = if (featured) 30.sp else 17.sp, lineHeight = if (featured) 33.sp else 20.sp,
+            style = LocalTextStyle.current.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto))
+        if ('\n' in display) Text(display.substringAfter('\n'), fontSize = 13.sp, lineHeight = 17.sp)
+        MenuSymbols(meal)
+    }
+    val price = meal.price?.takeIf { showPrices && it.isNotBlank() }
+    val dishPicture: @Composable () -> Unit = {
+        Box(Modifier.padding(end = if (featured) 0.dp else 8.dp, bottom = if (featured) 0.dp else 6.dp)) {
+            picture()
+            Box(Modifier.align(Alignment.BottomEnd).offset(x = if (featured) 12.dp else 17.dp,
+                y = if (featured) 10.dp else 17.dp)) {
+                heartButton()
+            }
         }
-        val count = meal.quantity?.takeIf { it > 1 && (meal.booked || meal.delivered) }?.let { " × $it" }.orEmpty()
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(status + count, Modifier.weight(1f).padding(start = 4.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = if (meal.booked || meal.delivered) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
-            if (action != null) {
-                if (meal.booked) OutlinedButton({ vm.confirm = original }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
-                else FilledTonalButton({ vm.confirm = original }, Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order), enabled = !vm.busy) { Text(action) }
+    }
+    val actionButton: @Composable () -> Unit = {
+        if (action != null) {
+            Surface(onClick = {
+                if (original != null && vm.live && vm.online && vm.allowedAction(original) == action) {
+                    vm.confirm = original
+                }
+            }, modifier = Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order).minimumInteractiveComponentSize(),
+                enabled = !vm.busy, shape = RoundedCornerShape(18.dp),
+                color = if (blueCard) Color.White else MaterialTheme.colorScheme.primary,
+                contentColor = if (blueCard) Mahlzeit.blue else MaterialTheme.colorScheme.onPrimary) {
+                Box(Modifier.heightIn(min = 38.dp).padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center) {
+                    Text(action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    val offer: @Composable () -> Unit = {
+        Column(horizontalAlignment = Alignment.End) {
+            actionButton()
+            if (price != null) Text(price, Modifier.padding(end = 4.dp),
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (featured) 6.dp else 0.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!featured) dishPicture()
+            Column(Modifier.weight(1f)) {
+                if (featured) Text("Heute gibt’s · " + LocalDate.parse(meal.date).label("dd.MM."),
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                if (!compact || !featured) description()
+            }
+            if (featured) dishPicture()
+            else if (!ordered && !offerBelow && (action != null || price != null)) offer()
+        }
+        if (compact && featured) description()
+        if (ordered || (offerBelow && (action != null || price != null))) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                verticalArrangement = Arrangement.Center) {
+                if (ordered) {
+                    val status = if (meal.delivered) "✓ Geliefert" else "✓ Gebucht"
+                    val count = meal.quantity?.takeIf { it > 1 }?.let { " × $it" }.orEmpty()
+                    val cost = if (price != null) " · $price" else ""
+                    Text(status + count + cost, Modifier.align(Alignment.CenterVertically)
+                        .background(Mahlzeit.booked, RoundedCornerShape(22.dp)).padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 8.dp),
+                        fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge, color = Mahlzeit.onBooked)
+                } else if (price != null) {
+                    Text(price, Modifier.align(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.weight(1f))
+                actionButton()
             }
         }
     }
@@ -531,10 +617,13 @@ private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, to
 }
 
 @Composable
-private fun DishIcon(icon: String) {
+private fun DishIcon(icon: String, size: androidx.compose.ui.unit.Dp = 40.dp) {
     val image = illustrations[icon]
-    if (image == null) Text(icon, fontSize = 23.sp)
-    else Image(painterResource(image.first), image.second, Modifier.size(40.dp))
+    if (image == null) {
+        val symbolSize = with(LocalDensity.current) { (size * .72f).toSp() }
+        Text(icon, fontSize = symbolSize, lineHeight = symbolSize)
+    }
+    else Image(painterResource(image.first), image.second, Modifier.size(size))
 }
 
 @Composable
@@ -560,35 +649,13 @@ private fun MealBadges(meal: Meal) {
 }
 
 @Composable
-private fun MenuSymbols(meal: Meal, modifier: Modifier) {
+private fun MenuSymbols(meal: Meal) {
     val labels = meal.menuLabels
     if (labels.isEmpty()) return
     var expanded by remember(meal.title) { mutableStateOf(false) }
-    Box(modifier.padding(top = 34.dp)) {
-        Column(
-            Modifier
-                .clickable(onClickLabel = "Menükennzeichen anzeigen") { expanded = true },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
-        ) {
-            labels.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    pair.forEach { label ->
-                        Surface(
-                            shape = androidx.compose.foundation.shape.CircleShape,
-                            color = MaterialTheme.colorScheme.background,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Box(Modifier.sizeIn(minWidth = 22.dp, minHeight = 22.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text(label.substringBefore(' '), fontSize = 14.sp, lineHeight = 17.sp,
-                                    modifier = Modifier.semantics { contentDescription = label.substringAfter(' ') })
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    Box {
+        Text(meal.badges, Modifier.clickable(onClickLabel = "Menükennzeichen anzeigen") { expanded = true },
+            fontSize = 12.sp, lineHeight = 16.sp)
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             labels.forEach { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
         }

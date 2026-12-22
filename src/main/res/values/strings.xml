@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Mensaplan</string>
-    <string name="widget_today">Mensaplan · Heute</string>
-    <string name="widget_days">Mensaplan · Heute und morgen</string>
+    <string name="app_name">Mahlzeit</string>
+    <string name="widget_today">Mahlzeit · Heute</string>
+    <string name="widget_days">Mahlzeit · Heute und morgen</string>
     <string name="preview_meal">Heute</string>
     <string name="preview_tomorrow">Morgen</string>
     <string name="preview_lasagne">Lasagne</string>

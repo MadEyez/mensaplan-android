@@ -1,25 +1,29 @@
-# Mensaplan
+# Mahlzeit
 
-**Wochenplan, Bestellungen und Guthaben für meinIBS auf Android.** Mensaplan ist ein unabhängiger Client für Android ab 8.0. Er verbindet sich direkt mit meinIBS. Es ist kein eigener Server nötig.
+**Wochenplan, Bestellungen und Guthaben für meinIBS auf Android.** Mahlzeit ist ein unabhängiger Client für Android ab 8.0. Er verbindet sich direkt mit meinIBS. Es ist kein eigener Server nötig.
 
 [Datenschutz](PRIVACY.md) · [Änderungen](fastlane/metadata/android/de-DE/changelogs/) · [Bauanleitung](BUILD.md) · [Lizenz](LICENSE)
 
 ## Ausprobieren
 
-Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die beiden Beispielwochen enthalten ausschließlich erfundene Gerichte und Buchungen. Du kannst zwischen den Wochen wischen, filtern, Herzen vergeben und Symbole ändern. Die Demo kontaktiert kein Portal und kann keine Bestellung auslösen. Wenn du sie von einem gespeicherten Offline-Plan aus geöffnet hast, wähle nach „Demo beenden“ auf der Anmeldeseite **Zurück zum Plan**.
+Wähle auf der Anmeldeseite **Offline-Demo ansehen**. Die beiden Beispielwochen enthalten ausschließlich erfundene Gerichte und Buchungen. Du kannst zwischen den Wochen wischen, filtern, Herzen vergeben und Symbole ändern. Die Demo kontaktiert kein Portal und kann keine Bestellung auslösen. Bei großer Schrift oder wenig Platz beendet das × oben rechts die Demo. Wenn du sie von einem gespeicherten Offline-Plan aus geöffnet hast, wähle nach „Demo beenden“ auf der Anmeldeseite **Zurück zum Plan**.
 
 ## Anleitung
 
+Mensaplan heißt jetzt **Mahlzeit**. Bei einem regulären Update bleiben Konten und Einstellungen erhalten.
+
+In der blauen Karte **Heute gibt’s** siehst du die verfügbaren Gerichte für heute. Dein gebuchtes Gericht steht groß oben. Auf schmalen Displays stehen Preis und Aktion unter dem Gericht. Auf größeren Displays steht der Preis bei offenen Angeboten unter der Schaltfläche.
+
 Beim ersten Öffnen erklären schwebende Hinweise die markierten Bedienelemente. Mit **Weiter** und **Zurück** wechselst du den Schritt. **Schließen** beendet die Tour vorzeitig. Im letzten Schritt wählst du **Fertig**. Du findest **Anleitung** unter **Konto**, auf der Anmeldeseite und unten in der Offline-Demo. Je nach Konto und verfügbaren Gerichten siehst du unterschiedliche Hinweise.
 
-Du öffnest **Konto** über das Personensymbol oben rechts. Dort findest du **Archiv** und **Anleitung** direkt unter der Kontenauswahl. Unter **Einstellungen → Essenspreise anzeigen** schaltest du die Preise für das aktive Konto ein oder aus. Anfangs sind sie ausgeblendet. Wenn meinIBS für ein Gericht einen Preis liefert, erscheint er unter dem Herz und im Bestätigungsdialog. Das gilt auch für ungebuchte Gerichte. Fehlt der Preis, bleibt die Stelle leer. Beim Umbuchen siehst du die verfügbaren Preise für beide Gerichte. Hier kannst du auch den Anzeigenamen ändern. Unter **Zugriff und Anmeldung** verwaltest du den Schülermodus und die automatische Anmeldung.
+Du öffnest **Konto** über das Personensymbol oben rechts. Dort findest du **Archiv** und **Anleitung** direkt unter der Kontenauswahl. Unter **Einstellungen → Essenspreise anzeigen** schaltest du die Preise für das aktive Konto ein oder aus. Anfangs sind sie ausgeblendet. Wenn meinIBS für ein Gericht einen Preis liefert, erscheint er im Plan und im Bestätigungsdialog. Das gilt auch für ungebuchte Gerichte. Fehlt der Preis, bleibt die Stelle leer. Beim Umbuchen siehst du die verfügbaren Preise für beide Gerichte. Hier kannst du auch den Anzeigenamen ändern. Unter **Zugriff und Anmeldung** verwaltest du den Schülermodus und die automatische Anmeldung.
 
-Unter **Konto → Einstellungen → Erscheinungsbild** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät. In der Offline-Demo findest du die Auswahl über das halb ausgefüllte Kreissymbol oben rechts.
+Über das **Kreissymbol oben rechts** wählst du **Systemstandard**, **Hell** oder **Dunkel**. Systemstandard folgt dem Android-Design. Die Auswahl gilt für alle Konten auf diesem Gerät.
 
 ## Widgets auf dem Startbildschirm
 
 1. Melde dich in der App an und lade den Wochenplan. Für mehrere Konten helfen kurze Anzeigenamen unter **Konto → Einstellungen**.
-2. Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle **Widgets → Mensaplan**. **Heute** startet mit 2 × 2 Feldern, **Heute und morgen** mit 4 × 2.
+2. Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle **Widgets → Mahlzeit**. **Heute** startet mit 2 × 2 Feldern, **Heute und morgen** mit 4 × 2.
 3. Wähle das Konto für dieses Widget. Weitere Widgets können andere Konten zeigen. Die Größe lässt sich je nach Launcher über die Ziehpunkte ändern.
 4. Tippe auf das Widget, um die Woche in der App zu öffnen. Zum Aktualisieren eines fehlenden oder veralteten Plans öffne die App und lade die Woche neu.
 
@@ -44,23 +48,24 @@ Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Lös
 ## Ansichten mit Beispieldaten
 
 <p>
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="30%" alt="Wochenplan mit Menükennzeichen">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/1.png" width="30%" alt="Heute mit gebuchtem Gericht und zwei Alternativen zum Umbuchen">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/2.png" width="30%" alt="Schülermodus mit Umbuchungen und Preisen ohne Guthaben">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/3.png" width="30%" alt="Symbole für Gerichte auswählen">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/4.png" width="30%" alt="Auswahl der Wochentage">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/5.png" width="30%" alt="Nur gebuchte Gerichte im dunklen Design">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/6.png" width="30%" alt="Startbildschirm mit den Widgets „Heute“ und „Heute und morgen“ für zwei Konten">
   <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/7.png" width="30%" alt="Essenspreise pro Konto einschalten">
-  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Wochenplan mit verfügbaren Essenspreisen">
+  <img src="fastlane/metadata/android/de-DE/images/phoneScreenshots/8.png" width="30%" alt="Heute vor der ersten Bestellung im dunklen Design">
 </p>
 
 ## Im Alltag
 
 - **Planen.** Wische nach links oder rechts, nutze die Pfeile oder springe mit „Heute“ zurück. Samstags und sonntags öffnet sich standardmäßig die Folgewoche. Unter **Wochentage** wählst du die sichtbaren Tage pro Konto aus. Mit **Alle Tage** und **Übernehmen** setzt du die Auswahl zurück. Ausgeblendete Bestellungen bleiben bestehen. Der Wochenplan nennt die betroffenen Tage. Tippe auf den Hinweis, um den Filter anzupassen. „Nur gebucht“ lässt sich zusätzlich einschalten. Die frühere Einstellung für Dienstag wird übernommen.
 - **Verfügbarkeit.** Der Plan zeigt buchbare Gerichte sowie bestellte und gelieferte Gerichte. Fehlt bei einer Bestellung der Name des Gerichts, steht dort „Essen gebucht“ oder „Essen geliefert“. An Tagen ohne Angebot siehst du „Kein Essen buchbar“. Mit „Nur gebucht“ steht an Tagen ohne Bestellung „Keine Bestellung“.
-- **Gerichte erkennen.** Tippe auf das Herz für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Tippe auf das kleine Kennzeichen am Bild, um seine Bedeutung zu lesen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
+- **Gerichte erkennen.** Tippe auf das Herz am Bild für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Tippe auf das kleine Kennzeichen unter dem Gerichtsnamen, um seine Bedeutung zu lesen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
+- **Heute umbuchen.** Schalte „Nur gebucht“ aus. Tippe auf der blauen Karte beim gewünschten Gericht auf **Umbuchen** und prüfe beide Gerichte vor der Bestätigung.
 - **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei einem unklaren Ergebnis zuerst im Portal nachsehen.
-- **Konten wechseln.** Tippe auf den Namen neben „Mensaplan“ oder auf das Personensymbol oben rechts. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
+- **Konten wechseln.** Tippe auf den Namen unter „Mahlzeit!“ oder auf das Personensymbol oben rechts. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
 - **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Konto → Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.
 - **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Ab 48 Stunden weist die App auf möglicherweise veraltete Daten hin. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto.
 

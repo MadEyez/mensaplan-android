@@ -1,4 +1,4 @@
-# Datenschutz in Mensaplan
+# Datenschutz in Mahlzeit
 
 ## Datenübertragung
 
@@ -25,6 +25,6 @@ Wer Zugriff auf das entsperrte Gerät hat, kann angemeldete Konten verwenden und
 - „Automatische Anmeldung deaktivieren“ entfernt die gespeicherten Zugangsdaten des Kontos. Die aktuelle Sitzung bleibt aktiv.
 - „Aktives Konto abmelden“ beendet die Sitzung und entfernt die gespeicherten Anmeldedaten. Die zusätzliche Löschoption entfernt auch den lokalen Plan, das Archiv und die Einstellungen dieses Kontos.
 - „Alle Konten abmelden“ beendet alle Sitzungen und entfernt die gespeicherten Anmeldedaten. Lokale Archive bleiben erhalten.
-- Über die Android-App-Einstellungen kannst du den gesamten lokalen Speicher von Mensaplan löschen.
+- Über die Android-App-Einstellungen kannst du den gesamten lokalen Speicher von Mahlzeit löschen.
 
 Keine dieser Aktionen storniert eine Bestellung oder löscht Daten beim Portal. Teile bei Fehlermeldungen keine Anmeldedaten, Portalantworten oder Screenshots mit persönlichen Angaben.

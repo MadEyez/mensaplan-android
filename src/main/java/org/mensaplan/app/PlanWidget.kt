@@ -61,7 +61,7 @@ private fun Context.accounts() = widgetAccounts(settings.getString("last", null)
     settings.getBoolean("student", false), widgets.getStringSet("accounts", null).orEmpty())
 
 private fun Context.accountLabel(id: String) = plan(id).getString("alias", null)?.takeIf { it.isNotBlank() }
-    ?: if (accounts().size == 1) "Mensaplan" else "Konto ${id.take(6).uppercase()}"
+    ?: if (accounts().size == 1) "Mahlzeit" else "Konto ${id.take(6).uppercase()}"
 
 internal fun Context.registerWidgetAccount(account: String) {
     val known = widgets.getStringSet("accounts", null).orEmpty()
@@ -146,7 +146,7 @@ private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
         if (prefs == null) WidgetDay("Konto nicht aktiv", "App öffnen")
         else widgetDay(week, date, System.currentTimeMillis()) { prefs.getString("icon:$it", "").orEmpty() }
     }
-    val name = account?.let { accountLabel(it) } ?: "Mensaplan"
+    val name = account?.let { accountLabel(it) } ?: "Mahlzeit"
     val options = manager.getAppWidgetOptions(id)
     fun layout(height: Int) = widgetLayout(id, name, days, height)
     val views = if (Build.VERSION.SDK_INT >= 31) {
@@ -167,8 +167,8 @@ private fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wid
         else -> R.layout.widget_day
     }
     val dark = darkWidget()
-    val ink = if (dark) 0xffe6f2fc.toInt() else 0xff193550.toInt()
-    val accent = if (dark) 0xffa3d3fa.toInt() else 0xff285f8a.toInt()
+    val ink = if (dark) 0xffe8eef5.toInt() else 0xff15202b.toInt()
+    val accent = if (dark) 0xff9db4ff.toInt() else 0xff2340d9.toInt()
     val green = if (dark) 0xff85dcb9.toInt() else 0xff086347.toInt()
     val panel = RemoteViews(packageName, R.layout.widget_plan)
     panel.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
@@ -225,15 +225,14 @@ class WidgetSetup : ComponentActivity() {
             return
         }
         setContent {
-            MaterialTheme(colorScheme = if (darkWidget()) darkColorScheme(primary = androidx.compose.ui.graphics.Color(0xFFA3D3FA))
-                else lightColorScheme(primary = androidx.compose.ui.graphics.Color(0xFF285F8A))) {
+            MaterialTheme(colorScheme = if (darkWidget()) Mahlzeit.dark else Mahlzeit.light) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Konto für das Widget", style = MaterialTheme.typography.headlineSmall)
                         Text("Gerichte und Bestellstatus sind auf dem Startbildschirm sichtbar. Preise und Guthaben bleiben verborgen.")
                         val ids = accounts()
-                        if (ids.isEmpty()) Text("Melde dich zuerst in Mensaplan an und füge das Widget danach erneut hinzu.")
+                        if (ids.isEmpty()) Text("Melde dich zuerst in Mahlzeit an und füge das Widget danach erneut hinzu.")
                         if (ids.size > 1) Text("Unter Konto → Einstellungen kannst du eigene Anzeigenamen vergeben.")
                         ids.forEach { key ->
                             val current = key == settings.getString("last", null)

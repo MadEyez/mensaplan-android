@@ -1,1 +1,4 @@
-• Ein Widget zeigt das Essen für heute, ein zweites auch das für morgen. Wähle pro Widget ein Konto. Tippe auf das Widget, um den Wochenplan zu öffnen.
+• Mensaplan heißt jetzt Mahlzeit und hat ein neues App-Symbol.
+• Die blaue Heute-Karte hebt deine Bestellung hervor. Tippe bei einer Alternative direkt auf „Umbuchen“. Mit „Nur gebucht“ blendest du Alternativen aus.
+• Über das Kreissymbol im Wochenplan wechselst du zwischen Hell, Dunkel und Systemstandard.
+• Zwei Widgets zeigen das Essen für heute oder für heute und morgen. Wähle pro Widget ein Konto und öffne per Tipp den Wochenplan.

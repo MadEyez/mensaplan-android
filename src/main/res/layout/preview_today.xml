@@ -9,7 +9,7 @@
         <TextView android:id="@+id/widget_name" android:layout_width="0dp" android:layout_weight="1"
             android:layout_height="wrap_content" android:layout_marginStart="6dp" android:maxLines="1"
             android:ellipsize="end" android:text="@string/app_name" android:textSize="14sp"
-            android:textStyle="bold" android:textColor="#204867" />
+            android:textStyle="bold" android:textColor="#2340D9" />
     </LinearLayout>
     <LinearLayout android:id="@+id/widget_days" android:orientation="horizontal"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"

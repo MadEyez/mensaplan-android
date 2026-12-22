@@ -30,44 +30,44 @@ internal fun weekLinks(start: LocalDate, online: Boolean, saved: List<LocalDate>
     else WeekLinks(saved.lastOrNull { it < start }, saved.firstOrNull { it > start })
 
 @Composable
-internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, modifier: Modifier, load: (LocalDate) -> Unit) {
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            WeekArrow("‹", "Vorherige Woche", links.previous, enabled, load)
-            AnimatedContent(start, Modifier.weight(1f), transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(tween(190)) { direction * it / 3 } + fadeIn(tween(180))) togetherWith
-                    (slideOutHorizontally(tween(150)) { -direction * it / 3 } + fadeOut(tween(120)))
-            }, label = "Kalenderwoche") { date ->
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(date.range().substringBefore(" · "), style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text(date.range().substringAfter(" · "), style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center)
-                }
-            }
-            WeekArrow("›", "Nächste Woche", links.next, enabled, load)
-        }
+internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, modifier: Modifier, onToday: () -> Unit, load: (LocalDate) -> Unit) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        WeekArrow("‹", "Vorherige Woche", links.previous, enabled, load)
+        val last = start.plusDays(6)
+        val pattern = if (start.month == last.month) "dd." else "dd.MM."
+        val year = if (last.year == today().year) "" else last.label("yyyy")
+        Text(start.range().substringBefore(" · ") + " · " + start.label(pattern) + "–" + last.label("dd.MM.") + year,
+            Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.titleSmall)
+        TextButton(onClick = onToday, enabled = enabled, modifier = Modifier.heightIn(min = 44.dp),
+            colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Heute", fontWeight = FontWeight.Bold) }
+        WeekArrow("›", "Nächste Woche", links.next, enabled, load)
     }
 }
 
 @Composable
 private fun WeekArrow(symbol: String, description: String, date: LocalDate?, enabled: Boolean, load: (LocalDate) -> Unit) {
     IconButton({ date?.let(load) }, enabled = enabled && date != null,
-        modifier = Modifier.semantics { contentDescription = description }) {
+        modifier = Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).semantics { contentDescription = description }) {
         Text(symbol, fontSize = 30.sp, lineHeight = 32.sp)
     }
 }
 
 @Composable
 internal fun PlanFilter(label: String, selected: Boolean, toggle: () -> Unit) {
-    FilterChip(selected, toggle, shape = CircleShape, label = {
+    FilterChip(selected, toggle, modifier = Modifier.heightIn(min = 44.dp), border = null,
+        colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
+        shape = if (selected) RoundedCornerShape(14.dp) else CircleShape, label = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AnimatedVisibility(selected, enter = expandHorizontally() + fadeIn(),
                 exit = shrinkHorizontally() + fadeOut()) {
                 Text("✓ ", fontWeight = FontWeight.Bold)
             }
-            Text(label)
+            Text(label, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 10.dp))
         }
     })
 }
@@ -130,7 +130,6 @@ internal fun Accounts(
                     Switch(checked = prices, onCheckedChange = null)
                 }
             }
-            if (!vm.student) AppearanceButton(vm, asIcon = false)
             TextButton({ editing = !editing }) { Text(if (editing) "Bearbeitung schließen" else "Anzeigenamen ändern") }
             AnimatedVisibility(editing) {
                 Column {
@@ -222,15 +221,10 @@ internal enum class Appearance(val label: String) {
 }
 
 @Composable
-internal fun AppearanceButton(vm: PlanModel, asIcon: Boolean = true) {
+internal fun AppearanceButton(vm: PlanModel) {
     var open by remember { mutableStateOf(false) }
-    if (asIcon) {
-        IconButton({ open = true }) {
-            Icon(painterResource(R.drawable.day_night), "Erscheinungsbild ändern",
-                Modifier.offset(x = 4.dp), tint = MaterialTheme.colorScheme.primary)
-        }
-    } else {
-        TextButton({ open = true }) { Text("Erscheinungsbild") }
+    IconButton({ open = true }, Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))) {
+        Icon(painterResource(R.drawable.day_night), "Erscheinungsbild ändern")
     }
     if (open) AlertDialog(
         onDismissRequest = { open = false },

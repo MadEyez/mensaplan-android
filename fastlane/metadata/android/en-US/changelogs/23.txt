@@ -1,4 +1,5 @@
 • Mensaplan is now called Mahlzeit and has a new app icon.
 • The blue card highlights today’s order. Tap “Umbuchen” on another meal to switch, or hide alternatives with “Nur gebucht”.
+• Tap the emoji on a dish to read its menu labels.
 • Use the half-filled circle in the weekly menu to choose light, dark or system mode.
 • Two home screen widgets show meals for today or for today and tomorrow. Choose an account for each widget and tap to open the weekly menu.

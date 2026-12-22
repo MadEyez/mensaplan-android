@@ -204,7 +204,8 @@ private fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wid
         val image = illustrations[day.icon]
         cell.setViewVisibility(R.id.widget_picture, if (image == null) View.GONE else View.VISIBLE)
         cell.setViewVisibility(R.id.widget_symbol, if (image == null && day.icon.isNotEmpty()) View.VISIBLE else View.GONE)
-        if (image != null) cell.setImageViewResource(R.id.widget_picture, image.first)
+        if (image != null) cell.setImageViewBitmap(R.id.widget_picture,
+            dishArtwork(image.first, dp(if (dayLayout == R.layout.widget_day_tall) 108 else 32)))
         else cell.setTextViewText(R.id.widget_symbol, day.icon)
         panel.addView(R.id.widget_days, cell)
     }

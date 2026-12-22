@@ -9,7 +9,7 @@ Mahlzeit (formerly Mensaplan) is an unofficial Android client for meinIBS. The a
 • Choose whether to show meal prices for each account when meinIBS provides them. In student mode, prices and balances are hidden by default. You can enable each separately. A five-digit PIN protects the account menu, which locks again when you leave the app. A waiting period starts after three failed attempts. You can change the PIN by entering the current one.
 • Switch accounts and choose a display name for each one.
 • Mark favourites and choose custom meal icons.
-• See vegetarian, poultry, beef, pork and fish labels when supplied by your canteen.
+• Tap the emoji at the bottom left of a meal image to read the vegetarian, poultry, beef, pork or fish labels supplied by your canteen.
 • Tap the person icon and choose “Archiv” to import past weeks and read saved menus offline.
 • Follow the built-in guide and choose a light, dark or system theme via the half-filled circle at the top right. In student mode, the circle appears only when theme changes are allowed.
 

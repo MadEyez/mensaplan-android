@@ -26,8 +26,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
@@ -547,12 +550,13 @@ private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, to
             fontSize = if (featured) 30.sp else 17.sp, lineHeight = if (featured) 33.sp else 20.sp,
             style = LocalTextStyle.current.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto))
         if ('\n' in display) Text(display.substringAfter('\n'), fontSize = 13.sp, lineHeight = 17.sp)
-        MenuSymbols(meal)
     }
     val price = meal.price?.takeIf { showPrices && it.isNotBlank() }
     val dishPicture: @Composable () -> Unit = {
         Box(Modifier.padding(end = if (featured) 0.dp else 8.dp, bottom = if (featured) 0.dp else 6.dp)) {
             picture()
+            MenuSymbols(meal, Modifier.align(Alignment.BottomStart).offset(
+                x = if (featured) (-4).dp else (-12).dp, y = if (featured) 0.dp else 4.dp))
             Box(Modifier.align(Alignment.BottomEnd).offset(x = if (featured) 12.dp else 17.dp,
                 y = if (featured) 10.dp else 17.dp)) {
                 heartButton()
@@ -624,9 +628,20 @@ private fun DishIcon(icon: String, size: androidx.compose.ui.unit.Dp = 40.dp) {
     val image = illustrations[icon]
     if (image == null) {
         val symbolSize = with(LocalDensity.current) { (size * .72f).toSp() }
-        Text(icon, fontSize = symbolSize, lineHeight = symbolSize)
+        Text(icon, fontSize = symbolSize, lineHeight = symbolSize, style = shadowedEmoji(size * .045f))
+    } else {
+        val context = LocalContext.current
+        val pixels = with(LocalDensity.current) { (size / .85f).roundToPx() }
+        val bitmap = remember(context, image.first, pixels) { context.dishArtwork(image.first, pixels).asImageBitmap() }
+        Image(bitmap, image.second, Modifier.requiredSize(size / .85f))
     }
-    else Image(painterResource(image.first), image.second, Modifier.size(size))
+}
+
+@Composable
+private fun shadowedEmoji(radius: androidx.compose.ui.unit.Dp): androidx.compose.ui.text.TextStyle {
+    val px = with(LocalDensity.current) { radius.toPx() }
+    return LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(
+        Color(0x99132034), androidx.compose.ui.geometry.Offset(0f, px * .55f), px * 1.3f))
 }
 
 @Composable
@@ -652,13 +667,30 @@ private fun MealBadges(meal: Meal) {
 }
 
 @Composable
-private fun MenuSymbols(meal: Meal) {
-    val labels = meal.menuLabels
-    if (labels.isEmpty()) return
+private fun MenuSymbols(meal: Meal, modifier: Modifier) {
+    val badges = meal.menuLabels
+    if (badges.isEmpty()) return
+    val badgeSize = if (badges.size > 2) 20.dp else 26.dp
+    val labels = badges.map { it.substringAfter(' ') }
     var expanded by remember(meal.title) { mutableStateOf(false) }
-    Box {
-        Text(meal.badges, Modifier.clickable(onClickLabel = "Menükennzeichen anzeigen") { expanded = true },
-            fontSize = 12.sp, lineHeight = 16.sp)
+    Box(modifier) {
+        Column(Modifier.clickable(onClickLabel = "Menükennzeichen anzeigen",
+            role = androidx.compose.ui.semantics.Role.Button) { expanded = true }
+            .semantics { contentDescription = labels.joinToString() },
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (badges.size > 2) Box(Modifier.size(badgeSize).background(Color.White, CircleShape),
+                contentAlignment = Alignment.Center) {
+                Text("+${badges.size - 2}", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+            badges.take(2).asReversed().forEach { label ->
+                Box(Modifier.size(badgeSize).shadow(2.dp, CircleShape).background(Color.White, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    val size = with(LocalDensity.current) { (badgeSize * .65f).toSp() }
+                    Text(label.substringBefore(' '), fontSize = size, lineHeight = size * 1.18f,
+                        style = shadowedEmoji(1.dp))
+                }
+            }
+        }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             labels.forEach { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
         }

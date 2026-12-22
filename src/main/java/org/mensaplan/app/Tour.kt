@@ -28,7 +28,7 @@ internal enum class Tip(val title: String, val body: String) {
     Week("Wochen wechseln", "Wische nach links für die nächste Woche oder nach rechts für die vorige."),
     Widget("Widgets", "Halte eine freie Stelle auf dem Startbildschirm gedrückt. Wähle unter „Widgets → Mahlzeit“ die Ansicht „Heute“ oder „Heute und morgen“ und ein Konto. Tippe auf das Widget, um den Wochenplan zu öffnen."),
     Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Unter „Wochentage“ wählst du die Tage für dieses Konto. Ein Hinweis nennt ausgeblendete Tage mit Bestellungen. Tippe darauf, um den Filter zu ändern."),
-    Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern. Das Kennzeichen unter dem Namen verrät zum Beispiel, ob ein Gericht vegetarisch ist."),
+    Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern. Die Emojis unten links zeigen die Menükennzeichen. Tippe darauf, um alle Bedeutungen zu lesen."),
     Heart("Gerichte bewerten", "Tippe auf das Herz am Bild, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
     Order("Bestellen, umbuchen und stornieren", "Tippe beim gewünschten Gericht auf „Umbuchen“. Schalte dafür „Nur gebucht“ aus. Prüfe Konto, Datum und Gericht im Dialog. Erst nach deiner Bestätigung wird die Änderung gesendet.")
 }

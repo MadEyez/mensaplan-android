@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="432" android:viewportHeight="432">
+    <!-- Follow the two plumes in the transparent launcher foreground. -->
+    <path android:fillColor="#A650647E" android:pathData="M217,90 C195,99 195,116 208,125 C219,132 219,139 214,149 C232,140 233,127 221,117 C208,106 213,100 217,90 Z M190,110 C175,119 175,131 186,138 C194,143 198,147 195,156 C209,148 208,139 199,132 C189,125 187,121 190,110 Z"/>
+</vector>

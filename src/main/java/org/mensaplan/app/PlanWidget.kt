@@ -171,6 +171,7 @@ private fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wid
     val accent = if (dark) 0xff9db4ff.toInt() else 0xff2340d9.toInt()
     val green = if (dark) 0xff85dcb9.toInt() else 0xff086347.toInt()
     val panel = RemoteViews(packageName, R.layout.widget_plan)
+    panel.setImageViewResource(R.id.widget_logo, if (dark) R.drawable.lunch else R.drawable.lunch_light)
     panel.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
     panel.setTextColor(R.id.widget_name, accent)
     panel.setTextViewText(R.id.widget_name, name)

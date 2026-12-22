@@ -26,6 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,7 +103,7 @@ class MainActivity : ComponentActivity() {
                         }
                         if (model.notice.isNotEmpty()) Text(model.notice, Modifier.padding(vertical = 8.dp),
                             color = MaterialTheme.colorScheme.primary)
-                        if (model.loginScreen) Login(model, guide) else key(model.user) { Plan(model, guide) }
+                        if (model.loginScreen) Login(model, guide, dark) else key(model.user) { Plan(model, guide) }
                     }
                     if (!model.student && !model.busy && !model.setup) TourOverlay(guide)
                 }
@@ -112,7 +113,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Login(vm: PlanModel, guide: Tour) {
+private fun Login(vm: PlanModel, guide: Tour, dark: Boolean) {
     var privacy by remember { mutableStateOf(false) }
     var user by remember { mutableStateOf("") }
     var keep by remember { mutableStateOf(false) }
@@ -123,8 +124,10 @@ private fun Login(vm: PlanModel, guide: Tour) {
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Mahlzeit.blue) {
-                Image(painterResource(R.drawable.lunch), null, Modifier.size(76.dp))
+            // The adaptive foreground includes transparent space for launcher masks.
+            Box(Modifier.size(76.dp).scale(1.45f)) {
+                Image(painterResource(R.drawable.lunch), null, Modifier.fillMaxSize())
+                if (!dark) Image(painterResource(R.drawable.lunch_steam), null, Modifier.fillMaxSize())
             }
             Column {
                 Text("Mahlzeit!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

@@ -1,11 +1,11 @@
 package org.mensaplan.app
 
-import androidx.core.content.edit
-
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.annotation.WorkerThread
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -15,8 +15,10 @@ import kotlinx.serialization.json.*
 
 class VaultUnavailable : Exception()
 
-class LoginVault(context: Context, private val alias: String = "persistent-login-v1") {
-    private val entries = context.getSharedPreferences(alias, Context.MODE_PRIVATE)
+class LoginVault internal constructor(private val entries: SharedPreferences, private val alias: String) {
+    constructor(context: Context, alias: String = "persistent-login-v1") :
+        this(context.getSharedPreferences(alias, Context.MODE_PRIVATE), alias)
+
     private fun key(create: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(alias, null) as? SecretKey)?.let { return it }
@@ -42,7 +44,7 @@ class LoginVault(context: Context, private val alias: String = "persistent-login
         val sealed = try { cipher.doFinal(plain) } finally { plain.fill(0) }
         check(cipher.iv.size == 12)
         val encoded = Base64.encodeToString(cipher.iv + sealed, Base64.NO_WRAP)
-        check(entries.edit().putString(id, encoded).commit())
+        check(replace(id, encoded))
     }
 
     private fun open(id: String): JsonObject {
@@ -72,7 +74,23 @@ class LoginVault(context: Context, private val alias: String = "persistent-login
         if (record.getValue("user").jsonPrimitive.content != user) throw VaultUnavailable()
         return record.getValue("password").jsonPrimitive.content
     }
-    fun removeId(id: String) { entries.edit { remove(id) } }
+
+    @WorkerThread
+    private fun replace(id: String, value: String?): Boolean {
+        val previous = entries.getString(id, null)
+        if (previous == value) return true
+        return entries.commitChecked({ putString(id, value) }, { putString(id, previous) })
+    }
+
+    @WorkerThread
+    fun removeId(id: String) = replace(id, null)
+    @WorkerThread
     fun remove(user: String) = removeId(accountId(user))
-    fun clear() { entries.edit { clear() } }
+    @WorkerThread
+    fun clear(): Boolean {
+        val previous = entries.all
+        return entries.commitChecked({ clear() }, {
+            previous.forEach { (id, value) -> putString(id, value as String) }
+        })
+    }
 }

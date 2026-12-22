@@ -2,3 +2,4 @@
 • When a portal response omits an order, the menu and widgets keep its last known status. Unconfirmed changes stay marked until the next successful check.
 • Reopening a menu preserves its original fetch time. Older menus without a timestamp show “Stand unbekannt” (time unknown).
 • Temporary errors no longer remove saved sign-in details.
+• PIN delays withstand clock changes.

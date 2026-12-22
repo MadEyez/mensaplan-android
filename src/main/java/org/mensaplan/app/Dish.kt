@@ -5,8 +5,14 @@ import java.text.Normalizer
 private val marker = Regex("""(?:«|<<)\s*([VGRSF](?:\s*[,/+]\s*[VGRSF])*)\s*(?:»|>>)""")
 private val labels = mapOf('V' to "🌱 Vegetarisch", 'G' to "🐔 Geflügel", 'R' to "🐄 Rind",
     'S' to "🐖 Schwein", 'F' to "🐟 Fisch")
-val Meal.menuLabels get() = marker.findAll(title).flatMap { it.groupValues[1].asSequence() }
-    .mapNotNull { labels[it] }.distinct().toList()
+
+val Meal.menuLabels: List<String> get() {
+    val codes = marker.findAll(title).flatMap { it.groupValues[1].asSequence() }.toMutableSet()
+    // A vegetarian side does not make the entire meal vegetarian.
+    if (codes.any { it in "GRSF" }) codes.remove('V')
+    return codes.mapNotNull(labels::get)
+}
+
 val Meal.badges get() = menuLabels.joinToString(" · ")
 private val Meal.originalDisplay get() = marker.replace(title, "").trim().replace(Regex(""" +,"""), ",").replace(Regex(""" {2,}"""), " ").replaceFirst(Regex(",\\s*"), ",\n")
 private val toppingLabel = Regex("""(?i)\b(?:tages)?topping\b[\s,:;]*(?:heute\b[\s,:;]*)?""")

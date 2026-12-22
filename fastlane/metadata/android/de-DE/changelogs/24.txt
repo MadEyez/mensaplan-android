@@ -1,4 +1,5 @@
 • Nach einem Neustart bleibt im Schülermodus das zuletzt aktive Konto ausgewählt.
 • Fehlen Buchungen in einer Portalantwort, zeigen Plan und Widgets den letzten bekannten Stand. Unklare Änderungen bleiben bis zur nächsten erfolgreichen Prüfung gekennzeichnet.
-• Der Abrufzeitpunkt bleibt beim Öffnen erhalten. Bei älteren Plänen ohne Zeitangabe steht „Stand unbekannt“.
+• Der Abrufzeitpunkt bleibt erhalten. Bei älteren Plänen ohne Zeitangabe steht „Stand unbekannt“.
 • Bei vorübergehenden Störungen bleibt die gespeicherte Anmeldung erhalten.
+• PIN-Wartezeiten bleiben bei Uhrzeitänderungen stabil.

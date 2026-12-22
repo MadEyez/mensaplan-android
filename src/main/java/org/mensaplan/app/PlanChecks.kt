@@ -27,6 +27,22 @@ internal fun Week.orderStatus(meal: Meal) = when {
 
 // One counter for activation, account access and PIN changes across all accounts.
 internal data class PinAttempts(val failures: Int = 0, val until: Long = 0) {
+    val duration get() = when (failures) {
+        0, 1, 2 -> 0L
+        3 -> 30_000L
+        4 -> 60_000L
+        5 -> 120_000L
+        6 -> 240_000L
+        else -> 300_000L
+    }
+
+    // Only a reboot or a legacy installation needs the wall-clock fallback.
+    fun restore(sameBoot: Boolean, elapsed: Long, wall: Long, wallUntil: Long): PinAttempts {
+        if (sameBoot || failures == 0) return this
+        val remaining = (wallUntil - wall).coerceIn(0L, duration)
+        return copy(until = if (remaining == 0L) 0L else elapsed + remaining)
+    }
+
     fun secondsLeft(now: Long) = ((until - now).coerceIn(0L, 300_000L) + 999) / 1000
 
     fun verify(pin: String, now: Long, read: () -> String?): Pair<PinAttempts, String?> {
@@ -36,7 +52,7 @@ internal data class PinAttempts(val failures: Int = 0, val until: Long = 0) {
         if (error == null) return PinAttempts() to null
         if (!validPin(pin) || stored == null) return this to error
         val count = (failures + 1).coerceAtMost(7)
-        val seconds = listOf(0, 0, 30, 60, 120, 240, 300)[count - 1]
-        return PinAttempts(count, now + seconds * 1000L) to error
+        val next = PinAttempts(count)
+        return next.copy(until = now + next.duration) to error
     }
 }

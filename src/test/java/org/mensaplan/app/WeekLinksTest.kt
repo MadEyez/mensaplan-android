@@ -19,4 +19,10 @@ class WeekLinksTest {
         assertNull(weekLinks(saved.first(), false, saved).previous)
         assertNull(weekLinks(saved.last(), false, saved).next)
     }
+
+    @Test fun offlineNavigationAlsoWorksBetweenSavedWeeks() {
+        val dates = listOf(start.minusWeeks(2), start.plusWeeks(3))
+        assertEquals(WeekLinks(dates.first(), dates.last()), weekLinks(start, false, dates))
+        assertEquals(WeekLinks(null, null), weekLinks(start, false, emptyList()))
+    }
 }

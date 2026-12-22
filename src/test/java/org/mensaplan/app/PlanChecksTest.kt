@@ -29,6 +29,24 @@ class PlanChecksTest {
         assertEquals(PinAttempts(), success.first)
     }
 
+    @Test fun clockCorrectionsCannotAlterDeadlineAcrossAppRestart() {
+        val locked = PinAttempts(3, 40_000L)
+        for (wall in listOf(1L, 10_000_000L)) {
+            val restored = locked.restore(true, 20_000L, wall, 100_000L)
+            assertEquals(20L, restored.secondsLeft(20_000L))
+            assertEquals(0L, restored.secondsLeft(40_000L))
+        }
+    }
+
+    @Test fun rebootAndLegacyDeadlinesAreRebasedOnceAndBounded() {
+        val locked = PinAttempts(3, 999_999L)
+        val restored = locked.restore(false, 5000L, 90_000L, 100_000L)
+        assertEquals(10L, restored.secondsLeft(5000L))
+        assertEquals(restored, restored.restore(true, 6000L, 0L, 100_000L))
+        assertEquals(30L, locked.restore(false, 5000L, 0L, 100_000L).secondsLeft(5000L))
+        assertEquals(0L, locked.restore(false, 5000L, 100_001L, 100_000L).secondsLeft(5000L))
+    }
+
     @Test fun missingPinAndIncompleteInputDoNotCount() {
         val state = PinAttempts(2)
         assertEquals(state, state.verify("12345", 10) { null }.first)
@@ -81,10 +99,10 @@ class PlanChecksTest {
         val first = Meal(date.toString(), "1", "Reis", true, open = true, quantity = 1)
         val other = first.copy(line = "2", title = "Suppe", booked = false, quantity = 0)
         val week = Week(first.date, listOf(first, other))
-        val rights = setOf(StudentPermission.CHANGE)
-        assertEquals("Umbuchen", studentAction(week.action(other, date), rights))
-        assertNull(studentAction(week.action(first, date), rights))
-        assertNull(studentAction(week.copy(meals = listOf(other)).action(other, date), rights))
-        assertNull(studentAction(week.action(other, date.plusDays(1)), rights))
+        val access = PlanAccess(true, setOf(StudentPermission.CHANGE))
+        assertEquals("Umbuchen", access.action(week, other, date)?.label)
+        assertNull(access.action(week, first, date))
+        assertNull(access.action(week.copy(meals = listOf(other)), other, date))
+        assertNull(access.action(week, other, date.plusDays(1)))
     }
 }

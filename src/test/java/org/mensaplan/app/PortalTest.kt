@@ -218,7 +218,7 @@ class PortalTest {
         )) server { mock, client ->
             val shown = parseWeek(Json.parseToJsonElement(response(before)).jsonObject, start)
             val target = shown.meals.first()
-            assertEquals(label, shown.action(target))
+            assertEquals(label, shown.action(target)?.label)
             assertNull(shown.action(shown.meals.last()))
             mock.enqueue(MockResponse().setBody(response(before)))
             mock.enqueue(MockResponse())
@@ -265,5 +265,17 @@ class PortalTest {
         val value = body(0).replace("\"disableRemoval\":false", "\"disableRemoval\":null")
         val plan = parseWeek(Json.parseToJsonElement(value).jsonObject, start)
         assertNull(plan.action(plan.meals.first()))
+    }
+
+    @Test fun evenMatchingPreflightCannotAuthorizeASavedOrUnresolvedTarget() {
+        val current = plan(1)
+        for (week in listOf(current.copy(savedDays = mapOf(current.start to 10L)),
+            current.copy(uncertainDays = setOf(current.start)))) {
+            server { mock, client ->
+                mock.enqueue(MockResponse().setBody(body(1)))
+                assertEquals(ChangeStatus.CHANGED, client.change(week, week.meals.first()).status)
+                assertEquals(2, mock.requestCount)
+            }
+        }
     }
 }

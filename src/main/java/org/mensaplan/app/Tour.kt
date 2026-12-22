@@ -41,7 +41,7 @@ internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {
     }
     // A booked meal anchors today's card even when a different menu line comes first.
     val dish = meals.firstOrNull { it.date == today().toString() && it.booked } ?: meals.firstOrNull()
-    val order = if (vm.online && vm.live) meals.firstOrNull { vm.week?.action(it) != null } else null
+    val order = meals.firstOrNull { vm.allowedAction(it) != null }
     val tips = buildList {
         if (vm.loginScreen) {
             add(Tip.Login)

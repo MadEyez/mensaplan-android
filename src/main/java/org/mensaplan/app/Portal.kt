@@ -25,7 +25,7 @@ data class Meal(
     val quantity: Int? = null, val open: Boolean = false
 ) {
     val delivered get() = reason.startsWith("Bestellung geliefert")
-    val placeholder get() = title.startsWith("Essen für Menülinie", true) ||
+    val placeholder get() = title.isBlank() || title.startsWith("Essen für Menülinie", true) ||
         title in listOf("Menü 1", "Menü 2", "Menü 3", "Salat & Bowl")
 }
 
@@ -37,49 +37,6 @@ data class Week(val start: String, val meals: List<Meal>, val balance: String? =
     fun day(date: String) = meals.filter { it.date == date }
     fun dayStamp(date: String) = savedDays[date] ?: stamp
     val complete get() = savedDays.isEmpty() && uncertainDays.isEmpty()
-
-    // An omitted order is not a cancellation. Keep the whole day together with
-    // its original timestamp, including across repeated partial responses.
-    fun preserve(old: Week?, keepMissing: Boolean = false): Week {
-        if (old == null) return this
-        val retained = old.meals.filter { previous ->
-            val rows = day(previous.date)
-            val current = rows.find { it.line == previous.line }
-            when {
-                previous.date in uncertainDays -> true
-                previous.date in old.uncertainDays -> current == null ||
-                    (!current.delivered && current.quantity != (if (current.booked) 1 else 0))
-                previous.delivered -> rows.none(Meal::delivered)
-                previous.booked -> current == null
-                else -> keepMissing && rows.isEmpty()
-            }
-        }.map { it.date }.toSet()
-        if (retained.isEmpty()) return this
-        return copy(
-            meals = (meals.filterNot { it.date in retained } + old.meals.filter { it.date in retained })
-                .sortedBy { it.date },
-            savedDays = savedDays + retained.associateWith(old::dayStamp),
-            uncertainDays = uncertainDays + old.uncertainDays.intersect(retained)
-        )
-    }
-}
-
-internal fun Week.showMeal(meal: Meal, bookedOnly: Boolean, sample: Boolean) =
-    meal.booked || meal.delivered || (!bookedOnly && !meal.placeholder &&
-        (if (sample) meal.reason.isBlank() else action(meal) != null))
-
-fun Week.action(target: Meal, now: LocalDate = today()): String? {
-    val rows = day(target.date)
-    if (target !in rows || LocalDate.parse(target.date) < now ||
-        !target.open || target.placeholder || rows.count { it.booked } > 1 ||
-        // Only ignore unrelated unavailable lines when their quantity confirms no order.
-        rows.any { it.delivered || ((!it.open || it.placeholder) && (it.booked || it.quantity != 0)) } ||
-        rows.count { it.title == target.title } != 1) return null
-    return when {
-        target.booked -> "Stornieren"
-        rows.any { it.booked } -> "Umbuchen"
-        else -> "Bestellen"
-    }
 }
 
 private fun JsonObject.text(key: String) = this[key]?.jsonPrimitive?.contentOrNull
@@ -178,9 +135,10 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
         val fresh = read(start)
         val before = fresh.preserve(shown, keepMissing = fresh.meals.isEmpty())
         val date = target.date
-        if (shown.day(date) != fresh.day(date) || fresh.action(target) == null)
+        val action = shown.action(target)
+        if (action == null || shown.day(date) != fresh.day(date) || fresh.action(target) != action)
             return Outcome(before, ChangeStatus.CHANGED)
-        val operation = if (target.booked) "cancel_order" else "place_order"
+        val operation = if (action == BookingAction.CANCEL) "cancel_order" else "place_order"
         val req = request("$operation/$date/" + target.line)
         try {
             write.newCall(req).execute().close()
@@ -188,17 +146,6 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
             // A lost response does not imply a failed booking.
         }
         val after = try { read(start) } catch (_: Exception) { null }
-        if (after == null || after.meals.isEmpty()) {
-            return Outcome(before.copy(uncertainDays = before.uncertainDays + date), ChangeStatus.UNKNOWN)
-        }
-        val rows = after.day(date)
-        val verified = rows.size == fresh.day(date).size && fresh.day(date).zip(rows).all { (old, new) ->
-            val selected = !target.booked && old.line == target.line
-            if (old.line != target.line && !old.booked) old.copy(price = new.price) == new
-            else old.copy(booked = selected, quantity = if (selected) 1 else 0, price = new.price) == new
-        }
-        if (verified) return Outcome(after.preserve(before), ChangeStatus.VERIFIED)
-        val unresolved = after.copy(uncertainDays = setOf(date))
-        return Outcome(unresolved.preserve(before), ChangeStatus.UNKNOWN)
+        return verifyChange(before, target, after)
     }
 }

@@ -13,17 +13,21 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.core.content.edit
+import androidx.annotation.WorkerThread
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import androidx.lifecycle.lifecycleScope
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlinx.serialization.json.Json
+import kotlinx.coroutines.*
 
 internal data class WidgetDay(val title: String, val status: String, val icon: String = "",
                               val booked: Boolean = false, val stale: Boolean = false,
@@ -56,16 +60,13 @@ internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -
 
 private val Context.settings get() = getSharedPreferences("settings", Context.MODE_PRIVATE)
 private val Context.widgets get() = getSharedPreferences("widgets", Context.MODE_PRIVATE)
-private fun Context.plan(id: String) = getSharedPreferences("plan-$id", Context.MODE_PRIVATE)
-
-internal fun widgetAccounts(last: String?, student: Boolean, known: Set<String>): Set<String> =
-    if (student) setOfNotNull(last) else setOfNotNull(last) + known
 
 private fun Context.accounts() = widgetAccounts(settings.getString("last", null),
     settings.getBoolean("student", false), widgets.getStringSet("accounts", null).orEmpty())
 
-private fun Context.accountLabel(id: String) = plan(id).getString("alias", null)?.takeIf { it.isNotBlank() }
-    ?: if (accounts().size == 1) "Mahlzeit" else "Konto ${id.take(6).uppercase()}"
+@WorkerThread
+private fun Context.accountLabel(store: PlanStore) = store.preference("alias").takeIf { it.isNotBlank() }
+    ?: if (accounts().size == 1) "Mahlzeit" else "Konto ${store.id.take(6).uppercase()}"
 
 internal fun Context.registerWidgetAccount(account: String) {
     val known = widgets.getStringSet("accounts", null).orEmpty()
@@ -90,10 +91,18 @@ private fun Context.darkWidget() = when (settings.getString("appearance", null))
 class TodayWidget : PlanWidget()
 class DaysWidget : PlanWidget()
 
+// Serialize renders so an earlier refresh cannot overwrite a later account lock.
+@OptIn(ExperimentalCoroutinesApi::class)
+private val widgetIO = Dispatchers.IO.limitedParallelism(1)
+private val widgetScope = CoroutineScope(SupervisorJob() + widgetIO)
+
 internal fun Context.refreshWidgets() {
-    val manager = AppWidgetManager.getInstance(this) ?: return
-    for (provider in listOf(TodayWidget::class.java, DaysWidget::class.java)) {
-        manager.getAppWidgetIds(ComponentName(this, provider)).forEach { renderWidget(manager, it) }
+    val app = applicationContext
+    widgetScope.launch {
+        val manager = AppWidgetManager.getInstance(app) ?: return@launch
+        for (provider in listOf(TodayWidget::class.java, DaysWidget::class.java)) {
+            manager.getAppWidgetIds(ComponentName(app, provider)).forEach { app.renderWidget(manager, it) }
+        }
     }
 }
 
@@ -106,9 +115,20 @@ open class PlanWidget : AppWidgetProvider() {
         context.getSystemService(AlarmManager::class.java).cancel(rollover(context))
     }
 
+    private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val pending = goAsync()
+        widgetScope.launch {
+            try {
+                ids.forEach { context.renderWidget(manager, it) }
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { context.renderWidget(manager, it) }
         if (ids.isNotEmpty()) {
+            render(context, manager, ids)
             val midnight = today().plusDays(1).atStartOfDay(berlin).toInstant().toEpochMilli()
             context.getSystemService(AlarmManager::class.java).set(AlarmManager.RTC, midnight, rollover(context))
         }
@@ -126,7 +146,7 @@ open class PlanWidget : AppWidgetProvider() {
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
-        context.renderWidget(manager, id)
+        render(context, manager, intArrayOf(id))
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
@@ -134,23 +154,25 @@ open class PlanWidget : AppWidgetProvider() {
     }
 }
 
+@WorkerThread
+internal fun PlanStore.widgetDays(today: LocalDate, wide: Boolean, now: Long): Map<LocalDate, WidgetDay> {
+    val dates = if (wide) listOf(today, today.plusDays(1)) else listOf(today)
+    val weeks = dates.map(::monday).distinct().associateWith(::week)
+    return dates.associateWith { date ->
+        widgetDay(weeks[monday(date)], date, now) { preference("icon:$it") }
+    }
+}
+
+@WorkerThread
 private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
     val provider = manager.getAppWidgetInfo(id)?.provider ?: return
     val wide = provider == ComponentName(this, DaysWidget::class.java)
     val account = widgetAccount(id)
     val today = today()
-    val prefs = account?.let { plan(it) }
-    val weeks = mutableMapOf<LocalDate, Week?>()
-    val dates = if (wide && prefs != null) listOf(today, today.plusDays(1)) else listOf(today)
-    val days = dates.associateWith { date ->
-        val start = monday(date)
-        val week = weeks.getOrPut(start) {
-            prefs?.getString("week:$start", null)?.let { runCatching { Json.decodeFromString<Week>(it) }.getOrNull() }
-        }
-        if (prefs == null) WidgetDay("Konto nicht aktiv", "App öffnen")
-        else widgetDay(week, date, System.currentTimeMillis()) { prefs.getString("icon:$it", "").orEmpty() }
-    }
-    val name = account?.let { accountLabel(it) } ?: "Mahlzeit"
+    val store = account?.let { PlanStore(this, it) }
+    val days = store?.widgetDays(today, wide, System.currentTimeMillis())
+        ?: mapOf(today to WidgetDay("Konto nicht aktiv", "App öffnen"))
+    val name = store?.let { accountLabel(it) } ?: "Mahlzeit"
     val options = manager.getAppWidgetOptions(id)
     fun layout(height: Int) = widgetLayout(id, name, days, height)
     val views = if (Build.VERSION.SDK_INT >= 31) {
@@ -160,7 +182,7 @@ private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
         RemoteViews(layout(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 140)),
             layout(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 140)))
     }
-    manager.updateAppWidget(id, views)
+    if (account == widgetAccount(id)) manager.updateAppWidget(id, views)
 }
 
 internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, WidgetDay>, height: Int): RemoteViews {
@@ -245,15 +267,20 @@ class WidgetSetup : ComponentActivity() {
                         if (ids.size > 1) Text("Unter Konto → Einstellungen kannst du eigene Anzeigenamen vergeben.")
                         ids.forEach { key ->
                             val current = key == settings.getString("last", null)
+                            val label by produceState<String?>(null, key) {
+                                value = withContext(PlanStore.io) { accountLabel(PlanStore(applicationContext, key)) }
+                            }
                             Button({
                                 if (key in accounts()) {
                                     widgets.edit { putString("id:$id", key) }
-                                    renderWidget(manager, id)
-                                    setResult(Activity.RESULT_OK, result)
-                                }
-                                finish()
-                            }, Modifier.fillMaxWidth()) {
-                                Text(accountLabel(key) + if (current) " · aktiv" else "")
+                                    lifecycleScope.launch {
+                                        withContext(widgetIO) { renderWidget(manager, id) }
+                                        setResult(Activity.RESULT_OK, result)
+                                        finish()
+                                    }
+                                } else finish()
+                            }, Modifier.fillMaxWidth(), enabled = label != null) {
+                                Text(label.orEmpty() + if (current) " · aktiv" else "")
                             }
                         }
                         TextButton({ finish() }) { Text("Abbrechen") }

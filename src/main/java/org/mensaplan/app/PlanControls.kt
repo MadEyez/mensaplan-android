@@ -27,7 +27,12 @@ internal data class WeekLinks(val previous: LocalDate?, val next: LocalDate?)
 
 internal fun weekLinks(start: LocalDate, online: Boolean, saved: List<LocalDate>) =
     if (online) WeekLinks(start.minusWeeks(1), start.plusWeeks(1))
-    else WeekLinks(saved.lastOrNull { it < start }, saved.firstOrNull { it > start })
+    else {
+        val index = saved.binarySearch(start)
+        val next = if (index >= 0) index + 1 else -index - 1
+        val previous = if (index >= 0) index - 1 else next - 1
+        WeekLinks(saved.getOrNull(previous), saved.getOrNull(next))
+    }
 
 @Composable
 internal fun WeekBar(start: LocalDate, links: WeekLinks, enabled: Boolean, modifier: Modifier, onToday: () -> Unit, load: (LocalDate) -> Unit) {
@@ -102,7 +107,7 @@ internal fun Accounts(
                 }
             }
             others.forEach { name ->
-                val label = vm.switchLabel(name)
+                val label by produceState(name, name) { value = vm.switchLabel(name) }
                 Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Konto wechseln") {
                     close()
                     vm.switchTo(name)
@@ -136,7 +141,7 @@ internal fun Accounts(
                     OutlinedTextField(alias, { alias = it.take(32) }, Modifier.fillMaxWidth(),
                         singleLine = true, label = { Text("Anzeigename auf diesem Gerät") },
                         supportingText = { Text("Leer lassen für den Namen aus meinIBS.") })
-                    Button({ vm.put("alias", alias.trim()); editing = false },
+                    Button({ vm.saveAlias(alias.trim()); editing = false },
                         enabled = alias.trim() != vm.preference("alias")) { Text("Speichern") }
                 }
             }
@@ -152,7 +157,7 @@ internal fun Accounts(
                 })
             }
             if (vm.hasPin) TextButton({ changePin = true }, enabled = !vm.busy) { Text("PIN ändern") }
-            TextButton({ editRights = true }) { Text("Rechte im Schülermodus") }
+            TextButton({ editRights = true }, enabled = !vm.busy) { Text("Rechte im Schülermodus") }
             if (vm.remembered) {
                 TextButton({ vm.forget(); close() }) { Text("Automatische Anmeldung deaktivieren") }
             } else if (vm.online) {
@@ -165,14 +170,15 @@ internal fun Accounts(
     }
     if (editRights) {
         var selected by remember { mutableStateOf(vm.permissions) }
-        AlertDialog(onDismissRequest = { editRights = false },
+        var attempted by remember { mutableStateOf(false) }
+        AlertDialog(onDismissRequest = { if (!vm.busy) editRights = false },
             title = { Text("Rechte im Schülermodus") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Gilt für alle Konten. Bestellungen und Änderungen sind verbindlich und können Kosten verursachen.")
                     StudentPermission.entries.forEach { right ->
                         val checked = right in selected
-                        Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox) {
+                        Row(Modifier.fillMaxWidth().toggleable(checked, enabled = !vm.busy, role = Role.Checkbox) {
                             selected = if (it) selected + right else selected - right
                         }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked, null, Modifier.padding(end = 12.dp))
@@ -180,10 +186,18 @@ internal fun Accounts(
                         }
                     }
                     Text("Das Kontomenü bleibt PIN-geschützt.")
+                    if (attempted && vm.notice.isNotEmpty()) Text(vm.notice, color = MaterialTheme.colorScheme.error)
                 }
             },
-            confirmButton = { TextButton({ vm.savePermissions(selected); editRights = false }) { Text("Speichern") } },
-            dismissButton = { TextButton({ editRights = false }) { Text("Abbrechen") } })
+            confirmButton = {
+                TextButton({
+                    attempted = true
+                    vm.savePermissions(selected) { editRights = false }
+                }, enabled = !vm.busy) {
+                    Text("Speichern")
+                }
+            },
+            dismissButton = { TextButton({ editRights = false }, enabled = !vm.busy) { Text("Abbrechen") } })
     }
     if (changePin) ChangePinDialog(vm) { changePin = false }
     if (changeMode) StudentPinDialog(vm, accountAccess = false, dismiss = { changeMode = false }, success = close)

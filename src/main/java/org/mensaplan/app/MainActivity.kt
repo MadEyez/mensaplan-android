@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                         }
                         if (model.notice.isNotEmpty()) Text(model.notice, Modifier.padding(vertical = 8.dp),
                             color = MaterialTheme.colorScheme.primary)
-                        if (model.loginScreen) Login(model, guide, dark) else key(model.user) { Plan(model, guide) }
+                        if (model.loginScreen) Login(model, guide, dark) else key(model.account) { Plan(model, guide) }
                     }
                     if (!model.student && !model.busy && !model.setup) TourOverlay(guide)
                 }
@@ -199,7 +199,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
         vm.put("weekdays", encodeWeekdays(selected))
         chooseDays = false
     }
-    val dates = remember(vm.revision) { vm.dates() }
+    val dates = vm.dates()
     val free = !vm.busy
     val shortName = vm.headerName
     val showPrices = vm.showPrices
@@ -260,7 +260,9 @@ private fun Plan(vm: PlanModel, guide: Tour) {
             verticalAlignment = Alignment.Top, userScrollEnabled = free) { index ->
             val start = pages[index]
             val active = index == center
-            val source = if (active) week else remember(start, vm.revision) { vm.cached(start) }
+            val source = if (active) week else key(start) {
+                produceState<Week?>(null, dates) { value = vm.cached(start) }.value
+            }
             val page = remember(source, vm.student, vm.permissions) {
                 if (vm.student) source?.studentView(vm.permissions) else source
             }
@@ -426,7 +428,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
         text = {
             LazyColumn(Modifier.heightIn(max = 350.dp)) {
                 if (dates.isEmpty()) item { Text("Noch keine Wochen gespeichert.") }
-                items(dates.reversed()) { date ->
+                items(dates.asReversed()) { date ->
                     TextButton({ vm.openArchive(date); archive = false }) { Text(date.range()) }
                 }
             }
@@ -441,10 +443,11 @@ private fun Plan(vm: PlanModel, guide: Tour) {
     if (accounts) Accounts(vm, openArchive = { archive = true }, startGuide = { guide.move(0) }) {
         accounts = false
     }
-    vm.confirm?.takeIf { vm.allowedAction(it) != null }?.let { meal ->
+    vm.confirm?.let { meal ->
+        val action = vm.allowedAction(meal) ?: return@let
         val old = week?.day(meal.date)?.firstOrNull { it.booked && it != meal }
         AlertDialog(onDismissRequest = { vm.confirm = null }, containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text((week?.action(meal) ?: "Ändern") + "?") },
+            title = { Text(action.label + "?") },
             text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Konto: " + vm.accountLabel, style = MaterialTheme.typography.titleMedium)
                 Text(LocalDate.parse(meal.date).label("EEEE, dd.MM.yyyy"))
@@ -533,7 +536,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
     val ordered = meal.booked || meal.delivered
     val featured = blueCard && ordered
     val rating = vm.preference("rating:" + meal.key)
-    val action = if (active && vm.online && vm.live && original != null) vm.allowedAction(original) else null
+    val action = if (active && original != null) vm.allowedAction(original) else null
     val width = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale
     val compact = width < 340
     val offerBelow = width < 390
@@ -597,7 +600,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
     val actionButton: @Composable () -> Unit = {
         if (action != null) {
             Surface(onClick = {
-                if (original != null && vm.live && vm.online && vm.allowedAction(original) == action) {
+                if (original != null && vm.allowedAction(original) == action) {
                     vm.confirm = original
                 }
             }, modifier = Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order).minimumInteractiveComponentSize(),
@@ -606,7 +609,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
                 contentColor = if (blueCard) Mahlzeit.blue else MaterialTheme.colorScheme.onPrimary) {
                 Box(Modifier.heightIn(min = 38.dp).padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center) {
-                    Text(action, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(action.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
             }
         }

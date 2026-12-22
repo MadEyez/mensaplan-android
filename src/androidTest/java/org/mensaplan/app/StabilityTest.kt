@@ -1,6 +1,8 @@
 package org.mensaplan.app
 
 import android.app.Application
+import android.content.SharedPreferences
+import android.os.Looper
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +13,8 @@ import okhttp3.*
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.*
 import org.junit.Assert.*
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.util.concurrent.ConcurrentLinkedQueue
 
 class StabilityTest {
@@ -61,7 +65,7 @@ class StabilityTest {
         return """{"orderPlaceholder":[${rows.joinToString()}]}"""
     }
 
-    private fun load(): PlanModel {
+    private fun load(prefs: SharedPreferences = settings, logins: LoginVault = vault): PlanModel {
         // Every request ends here, including unexpected writes.
         val sessions = Sessions {
             Portal("https://example.invalid/", OkHttpClient.Builder().addInterceptor { chain ->
@@ -72,7 +76,7 @@ class StabilityTest {
             })
         }
         lateinit var model: PlanModel
-        instrumentation.runOnMainSync { model = PlanModel(app, sessions) }
+        instrumentation.runOnMainSync { model = PlanModel(app, sessions, prefs, logins) }
         awaitIdle(model)
         return model
     }
@@ -91,6 +95,9 @@ class StabilityTest {
     private fun cancelFirstDay(model: PlanModel) {
         instrumentation.runOnMainSync {
             model.savePermissions(setOf(StudentPermission.CANCEL))
+        }
+        awaitIdle(model)
+        instrumentation.runOnMainSync {
             model.confirm = model.week!!.day(firstDay.toString()).single()
             model.submit()
         }
@@ -243,5 +250,186 @@ class StabilityTest {
         assertTrue(restored.live)
         assertEquals("Nicht gebucht", widgetDay(restored.week, firstDay, 0) { "" }.status)
         assertEquals(1, requests.count { it.startsWith("/cancel_order/") })
+    }
+
+    @Test fun deliveredMondayDoesNotBlockFreshFridayAndOnlyFridayIsWritten() {
+        val friday = start.plusDays(4).toString()
+        val monday = Meal(start.toString(), "MENU_1", "Menü 1", true, "Bestellung geliefert")
+        val store = PlanStore(app, a)
+        store.save(Week(start.toString(), listOf(monday), stamp = 10L))
+        fun response(booked: Boolean) = plan(booked, false).replace(firstDay.toString(), friday)
+        respond(auth)
+        respond(response(true))
+        val model = load()
+        val target = model.week!!.day(friday).single()
+        assertNull(model.allowedAction(target))
+        instrumentation.runOnMainSync {
+            model.confirm = target
+            model.submit()
+        }
+        assertEquals(2, requests.size)
+        instrumentation.runOnMainSync { model.savePermissions(setOf(StudentPermission.CANCEL)) }
+        awaitIdle(model)
+        assertNull(model.allowedAction(monday))
+        assertEquals(BookingAction.CANCEL, model.allowedAction(target))
+        respond(response(true))
+        respond()
+        respond(response(false))
+        instrumentation.runOnMainSync {
+            model.confirm = target
+            model.submit()
+        }
+        awaitIdle(model)
+        assertEquals(ChangeStatus.VERIFIED.message, model.notice)
+        assertEquals(listOf("/auth", "/" + weekPath(start), "/" + weekPath(start),
+            "/cancel_order/$friday/MENU_1", "/" + weekPath(start)), requests.toList())
+        val saved = store.week(start)!!
+        assertEquals(model.week, saved)
+        assertEquals(10L, saved.dayStamp(monday.date))
+        assertEquals(listOf(monday), saved.day(monday.date))
+        assertFalse(saved.day(friday).single().booked)
+        assertTrue(widgetDay(saved, start, 10L) { "" }.booked)
+    }
+
+    // Model Android's in-memory publication even when commit returns false.
+    private class FailedWrites(private val real: SharedPreferences) : SharedPreferences by real {
+        var commits = 0
+        override fun edit(): SharedPreferences.Editor {
+            val editor = real.edit()
+            return object : SharedPreferences.Editor by editor {
+                override fun commit(): Boolean {
+                    assertNotSame(Looper.getMainLooper(), Looper.myLooper())
+                    commits++
+                    editor.apply()
+                    return false
+                }
+            }
+        }
+    }
+
+    @Test fun failedRightsWriteDoesNotGrantAccessEvenAfterReload() {
+        val rights = setOf(StudentPermission.CHANGE)
+        settings.edit().putStringSet("studentPermissions", rights.map { it.name }.toSet()).commit()
+        val failed = FailedWrites(settings)
+        respond(auth)
+        respond(plan())
+        val model = load(failed)
+        var success = false
+        instrumentation.runOnMainSync {
+            model.savePermissions(setOf(StudentPermission.CANCEL)) { success = true }
+        }
+        awaitIdle(model)
+        assertEquals(1, failed.commits)
+        assertFalse(success)
+        assertTrue("nicht gespeichert" in model.notice)
+        assertEquals(rights, model.permissions)
+        assertNull(model.allowedAction(model.week!!.day(firstDay.toString()).single()))
+        respond(auth)
+        respond(plan())
+        assertEquals(rights, load().permissions)
+    }
+
+    @Test fun failedCredentialRemovalNeverReportsSuccessOrErasesThePlan() {
+        val failed = FailedWrites(entries)
+        respond(auth)
+        respond(plan())
+        val model = load(logins = LoginVault(failed, "persistent-login-v1"))
+        for (operation in listOf({ model.forget() }, { model.logout(true) }, { model.logout(false, true) })) {
+            instrumentation.runOnMainSync { operation() }
+            awaitIdle(model)
+            assertTrue("nicht gelöscht" in model.notice)
+            assertTrue(model.remembered)
+            assertEquals(name, model.user)
+            assertEquals(model.week, PlanStore(app, a).week(start))
+            assertEquals(a, settings.getString("last", null))
+        }
+        assertEquals(3, failed.commits)
+        assertTrue(vault.contains(name))
+    }
+
+    @Test fun forgettingLoginKeepsTheOfflinePlanAndOtherAccountData() {
+        respond(auth)
+        respond(plan())
+        val model = load()
+        val dates = model.dates()
+        instrumentation.runOnMainSync {
+            model.put("rating:test", "+")
+            model.put("icon:test", "Bild A")
+            model.put("weekdays", "15")
+            model.forget()
+        }
+        awaitIdle(model)
+        assertFalse(model.remembered)
+        assertSame(dates, model.dates())
+        val offline = load()
+        assertFalse(offline.online)
+        assertEquals(model.week, offline.week)
+        assertEquals("15", offline.preference("weekdays"))
+        assertEquals("+", offline.preference("rating:test"))
+        assertEquals("Bild A", PlanStore(app, a).preference("icon:test"))
+        assertTrue(plans.getValue(b).all.isEmpty())
+        assertNull(offline.allowedAction(offline.week!!.meals.first()))
+    }
+
+    @Test fun resumeAfterFailedReadSkipsTheStoredWeekAndRetainsItsBookedPlaceholder() {
+        settings.edit().putBoolean("student", false).commit()
+        val recent = monday(today()).minusWeeks(1)
+        val first = recent.minusWeeks(1)
+        fun archive(date: LocalDate) = """{"orderPlaceholder":[
+            {"serviceDay":"$date","menuLine":"MENU_1","menuLineDesignation":"Menü 1","orderPlaced":true},
+            {"serviceDay":"$date","menuLine":"MENU_2","menuName":"Reis","orderPlaced":false}]}"""
+        fun runImport(code: Int): PlanModel {
+            respond(auth)
+            respond(plan())
+            val model = load()
+            if (code != 200) respond(archive(recent))
+            respond(archive(first), code)
+            instrumentation.runOnMainSync { model.importFrom(first) }
+            awaitIdle(model)
+            return model
+        }
+        val interrupted = runImport(500)
+        assertEquals(first.toString(), interrupted.preference("done:$recent"))
+        assertTrue(interrupted.preference("done:$first").isEmpty())
+        val resumed = runImport(200)
+        assertEquals(listOf(first, recent, start), resumed.dates())
+        assertEquals(1, requests.count { it == "/" + weekPath(recent) })
+        assertEquals(2, requests.count { it == "/" + weekPath(first) })
+        for (date in listOf(recent, first)) {
+            instrumentation.runOnMainSync { resumed.openArchive(date) }
+            awaitIdle(resumed)
+            val meals = resumed.week!!.meals
+            assertEquals(listOf("Menü 1", "Reis"), meals.map { it.title })
+            assertTrue(meals.first().booked)
+            assertFalse(meals.last().booked)
+            assertNull(resumed.allowedAction(meals.first()))
+        }
+    }
+
+    @Test fun returningFromDemoRestoresTheOfflineAccountAndSelectedArchiveWeek() {
+        vault.remove(name)
+        val store = PlanStore(app, a)
+        val past = start.minusWeeks(2)
+        val selected = Week(past.toString(), listOf(Meal(past.toString(), "1", "Reis", true)))
+        store.save(selected)
+        store.save(Week(start.toString(), emptyList()))
+        store.put("alias", "Offline A")
+        store.put("tuesday", "false")
+        val model = load()
+        instrumentation.runOnMainSync { model.openArchive(past) }
+        awaitIdle(model)
+        repeat(2) {
+            instrumentation.runOnMainSync { model.demoMode() }
+            awaitIdle(model)
+            assertTrue(model.sample)
+            assertEquals(a, settings.getString("last", null))
+            instrumentation.runOnMainSync { model.exitDemo() }
+            assertTrue(model.loginScreen)
+            assertEquals(selected, model.week)
+            assertEquals("Offline A", model.headerName)
+            assertFalse(DayOfWeek.TUESDAY in model.visibleWeekdays())
+            assertEquals(listOf(past, start), model.dates())
+        }
+        assertTrue(requests.isEmpty())
     }
 }

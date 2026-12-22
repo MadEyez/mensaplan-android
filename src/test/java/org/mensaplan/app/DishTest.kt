@@ -12,6 +12,18 @@ class DishTest {
         assertEquals("", meal.copy(title = "Gemüsesuppe").badges)
     }
 
+    @Test fun meatOrFishOverridesVegetarianSidesRegardlessOfOrderOrGrouping() {
+        val meal = Meal("", "", "Reis «V», mit Hähnchen «G»", false)
+        assertEquals(listOf("🐔 Geflügel"), meal.menuLabels)
+        assertEquals("🐄 Rind", meal.copy(title = "Rinderbraten «R», Kartoffeln <<V>>").badges)
+        assertEquals("🐖 Schwein", meal.copy(title = "Eintopf «V/S»").badges)
+        assertEquals("🐟 Fisch", meal.copy(title = "Salatteller «V». Topping: Thunfisch <<F+V>>").badges)
+        val mixed = meal.copy(title = "Eintopf «V, G, S», dazu Brot <<V+R>> «G/F»")
+        assertEquals("🐔 Geflügel · 🐖 Schwein · 🐄 Rind · 🐟 Fisch", mixed.badges)
+        assertEquals("🌱 Vegetarisch", meal.copy(title = "Reis «V», Gemüse <<V>>").badges)
+        assertEquals(meal.copy(title = "Reis, mit Hähnchen «G»").key, meal.key)
+    }
+
     @Test fun recognition() {
         val examples = mapOf(
             "Salatteller zur Wahl vom Buffet. Tagestopping heute: Hähnchenbruststreifen" to "🥗",

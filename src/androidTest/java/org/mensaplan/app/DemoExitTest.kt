@@ -18,10 +18,11 @@ class DemoExitTest {
                 nodes.add(root)
                 while (nodes.isNotEmpty()) {
                     val node = nodes.removeFirst()
-                    if (node.isVisibleToUser && node.text?.toString() in listOf(label, "Schließen")) {
+                    val description = (node.text ?: node.contentDescription)?.toString()
+                    if (node.isVisibleToUser && description in listOf(label, "Schließen")) {
                         val target = generateSequence(node) { it.parent }
                             .firstOrNull { it.isClickable && it.isEnabled } ?: continue
-                        if (node.text.toString() == label) {
+                        if (description == label) {
                             // Compose can replace the node during the screen transition.
                             if (!click || target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
                             break

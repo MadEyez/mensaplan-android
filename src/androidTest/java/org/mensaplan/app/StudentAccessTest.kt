@@ -33,12 +33,12 @@ class StudentAccessTest {
     @Test fun lockoutIsSharedAcrossDialogsAndSurvivesReload() {
         val prefs = app.getSharedPreferences("settings", 0)
         val vault = LoginVault(app, "student-pin-v1")
-        val keys = listOf("student", "pinFailures", "pinUntil", "studentPermissions")
+        val keys = listOf("student", "pinFailures", "pinUntil", "pinBoot", "pinElapsedUntil", "studentPermissions")
         check(keys.none { prefs.contains(it) } && !vault.contains("student") && !prefs.contains("last"))
         try {
             val model = load()
             val rights = setOf(StudentPermission.CHANGE)
-            instrumentation.runOnMainSync { model.savePermissions(rights) }
+            assertNull(result { done -> model.savePermissions(rights) { done(null) } })
             assertNull(result { model.verifyStudentPin("01234", "01234", false, it) })
             assertTrue(model.student)
             assertNull(result { model.changeStudentPin("01234", "12345", "12345", it) })

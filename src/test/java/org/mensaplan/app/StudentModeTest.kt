@@ -8,23 +8,27 @@ class StudentModeTest {
     @Test fun studentCanCustomizeDishesAndFilters() {
         assertTrue(StudentPermission.THEME in defaultPermissions)
         for (key in listOf("rating:Suppe", "icon:Suppe", "booked", "weekdays"))
-            assertTrue(studentPreferenceAllowed(key))
+            assertTrue(PlanAccess(true).allowsPreference(key))
         for (key in listOf("alias", "configured", "week:2026-12-14", "first"))
-            assertFalse(studentPreferenceAllowed(key))
+            assertFalse(PlanAccess(true).allowsPreference(key))
     }
 
     @Test fun orderPermissionsAreIndependent() {
-        val actions = mapOf("Bestellen" to StudentPermission.ORDER,
-            "Umbuchen" to StudentPermission.CHANGE, "Stornieren" to StudentPermission.CANCEL)
-        for ((action, required) in actions) {
-            assertNull(studentAction(action, defaultPermissions))
-            for (right in StudentPermission.entries) {
-                assertEquals(if (right == required) action else null, studentAction(action, setOf(right)))
-            }
+        val date = LocalDate.of(2026, 12, 14)
+        val first = Meal(date.toString(), "1", "Suppe", false, open = true, quantity = 0)
+        val booked = first.copy(booked = true, quantity = 1)
+        val other = first.copy(line = "2", title = "Reis")
+        val plan = Week(first.date, listOf(booked, other))
+        val empty = plan.copy(meals = listOf(first))
+        for (right in StudentPermission.entries) {
+            val access = PlanAccess(true, setOf(right))
+            assertEquals(right == StudentPermission.ORDER, access.action(empty, first, date) == BookingAction.ORDER)
+            assertEquals(right == StudentPermission.CHANGE, access.action(plan, other, date) == BookingAction.CHANGE)
+            assertEquals(right == StudentPermission.CANCEL, access.action(plan, booked, date) == BookingAction.CANCEL)
+            assertNull(access.action(plan, first, date))
         }
-        assertNull(studentAction(null, StudentPermission.entries.toSet()))
-        assertFalse(studentPreferenceAllowed("icon:Suppe", setOf(StudentPermission.RATE)))
-        assertFalse(studentPreferenceAllowed("rating:Suppe", setOf(StudentPermission.ICON)))
+        assertFalse(PlanAccess(true, setOf(StudentPermission.RATE)).allowsPreference("icon:Suppe"))
+        assertFalse(PlanAccess(true, setOf(StudentPermission.ICON)).allowsPreference("rating:Suppe"))
     }
 
     @Test fun setupRequiresFiveMatchingDigits() {
@@ -54,11 +58,11 @@ class StudentModeTest {
     @Test fun pricesAreIndependentOfParentPreferenceAndNeverRevealBalance() {
         val allowed = defaultPermissions + StudentPermission.PRICES
         for (parent in listOf(false, true)) {
-            assertEquals(parent, showMealPrices(false, allowed, parent))
-            assertFalse(showMealPrices(true, defaultPermissions, parent))
-            assertTrue(showMealPrices(true, allowed, parent))
+            assertEquals(parent, PlanAccess(false, allowed).showPrices(parent))
+            assertFalse(PlanAccess(true).showPrices(parent))
+            assertTrue(PlanAccess(true, allowed).showPrices(parent))
         }
-        assertFalse(studentPreferenceAllowed("prices", allowed))
+        assertFalse(PlanAccess(true, allowed).allowsPreference("prices"))
         val meal = Meal("2026-04-27", "1", "Reis", false, price = "3,50 €",
             reason = "Guthaben 9 €", message = "Restbudget 9 €", open = true)
         val week = Week(meal.date, listOf(meal, meal.copy(line = "2", price = null)), "9 €")

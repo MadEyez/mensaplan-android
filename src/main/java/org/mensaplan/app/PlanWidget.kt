@@ -26,11 +26,14 @@ import java.util.Locale
 import kotlinx.serialization.json.Json
 
 internal data class WidgetDay(val title: String, val status: String, val icon: String = "",
-                              val booked: Boolean = false, val stale: Boolean = false)
+                              val booked: Boolean = false, val stale: Boolean = false,
+                              val unknownTime: Boolean = false, val lastKnown: Boolean = false)
 
 internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -> String): WidgetDay {
     if (week == null) return WidgetDay("Kein Plan", "App öffnen")
-    val rows = week.day(date.toString())
+    val key = date.toString()
+    val rows = week.day(key)
+    val uncertain = key in week.uncertainDays
     val orders = rows.filter { it.booked || it.delivered }
     val choices = orders.ifEmpty { rows.filter { it.open && !it.placeholder } }
     val meal = choices.firstOrNull()
@@ -40,14 +43,15 @@ internal fun widgetDay(week: Week?, date: LocalDate, now: Long, icon: (String) -
         else -> meal.display.replace('\n', ' ')
     }
     val suffix = if (choices.size > 1) " +${choices.size - 1}" else ""
-    val status = when {
+    val status = if (uncertain) "Status unklar" else when {
         meal == null -> "Zum Plan"
-        meal.delivered -> "✓ Geliefert"
-        meal.booked -> "✓ Gebucht"
+        meal.delivered || meal.booked -> week.orderStatus(meal)
         else -> "Nicht gebucht"
     } + suffix
     val symbol = meal?.let { icon(it.key).ifEmpty { it.automatic } }.orEmpty()
-    return WidgetDay(title, status, symbol, orders.isNotEmpty(), week.isStale(now))
+    return WidgetDay(title, status, symbol, booked = !uncertain && orders.isNotEmpty(),
+        stale = week.isStale(now, key), unknownTime = week.dayStamp(key) <= 0,
+        lastKnown = uncertain || key in week.savedDays)
 }
 
 private val Context.settings get() = getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -159,7 +163,7 @@ private fun Context.renderWidget(manager: AppWidgetManager, id: Int) {
     manager.updateAppWidget(id, views)
 }
 
-private fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, WidgetDay>, height: Int): RemoteViews {
+internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, WidgetDay>, height: Int): RemoteViews {
     val short = height < 136
     val dayLayout = when {
         short -> R.layout.widget_day_short
@@ -192,21 +196,24 @@ private fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wid
         val label = if (index == 0) "Heute" else "Morgen"
         val stamp = date.format(DateTimeFormatter.ofPattern("dd.MM.", Locale.GERMANY))
         cell.setTextViewText(R.id.widget_date, when {
+            day.unknownTime -> "$label · Stand unbekannt"
             day.stale -> "$label · Veraltet"
             short -> "$label · $name"
             else -> "$label · $stamp"
         })
-        cell.setTextColor(R.id.widget_date, if (day.stale) (if (dark) 0xffffce89.toInt() else 0xff904500.toInt()) else accent)
+        cell.setTextColor(R.id.widget_date, if (day.stale || day.unknownTime) (if (dark) 0xffffce89.toInt() else 0xff904500.toInt()) else accent)
         cell.setTextViewText(R.id.widget_meal, day.title)
         cell.setTextColor(R.id.widget_meal, ink)
         cell.setTextViewText(R.id.widget_status, day.status)
         cell.setTextColor(R.id.widget_status, if (day.booked) green else accent)
-        val image = illustrations[day.icon]
+        // Leave the full line for a warning in the compact layout.
+        val icon = if (short && (day.lastKnown || day.unknownTime)) "" else day.icon
+        val image = illustrations[icon]
         cell.setViewVisibility(R.id.widget_picture, if (image == null) View.GONE else View.VISIBLE)
-        cell.setViewVisibility(R.id.widget_symbol, if (image == null && day.icon.isNotEmpty()) View.VISIBLE else View.GONE)
+        cell.setViewVisibility(R.id.widget_symbol, if (image == null && icon.isNotEmpty()) View.VISIBLE else View.GONE)
         if (image != null) cell.setImageViewBitmap(R.id.widget_picture,
             dishArtwork(image.first, dp(if (dayLayout == R.layout.widget_day_tall) 108 else 32)))
-        else cell.setTextViewText(R.id.widget_symbol, day.icon)
+        else cell.setTextViewText(R.id.widget_symbol, icon)
         panel.addView(R.id.widget_days, cell)
     }
     return panel

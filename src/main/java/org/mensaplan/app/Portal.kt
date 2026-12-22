@@ -4,6 +4,8 @@ import java.io.IOException
 import java.time.*
 import java.time.temporal.IsoFields
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import okhttp3.*
@@ -27,15 +29,38 @@ data class Meal(
         title in listOf("Menü 1", "Menü 2", "Menü 3", "Salat & Bowl")
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Week(val start: String, val meals: List<Meal>, val balance: String? = null,
-                val stamp: Long = System.currentTimeMillis()) {
+                @EncodeDefault val stamp: Long = 0L, val savedDays: Map<String, Long> = emptyMap(),
+                val uncertainDays: Set<String> = emptySet()) {
     fun day(date: String) = meals.filter { it.date == date }
-    fun preserve(old: Week?): Week {
-        val retained = old?.meals.orEmpty().filter { it.delivered && day(it.date).none(Meal::delivered) }
-            .map { it.date }.toSet()
-        return if (retained.isEmpty()) this else copy(meals =
-            (meals.filterNot { it.date in retained } + old!!.meals.filter { it.date in retained }).sortedBy { it.date })
+    fun dayStamp(date: String) = savedDays[date] ?: stamp
+    val complete get() = savedDays.isEmpty() && uncertainDays.isEmpty()
+
+    // An omitted order is not a cancellation. Keep the whole day together with
+    // its original timestamp, including across repeated partial responses.
+    fun preserve(old: Week?, keepMissing: Boolean = false): Week {
+        if (old == null) return this
+        val retained = old.meals.filter { previous ->
+            val rows = day(previous.date)
+            val current = rows.find { it.line == previous.line }
+            when {
+                previous.date in uncertainDays -> true
+                previous.date in old.uncertainDays -> current == null ||
+                    (!current.delivered && current.quantity != (if (current.booked) 1 else 0))
+                previous.delivered -> rows.none(Meal::delivered)
+                previous.booked -> current == null
+                else -> keepMissing && rows.isEmpty()
+            }
+        }.map { it.date }.toSet()
+        if (retained.isEmpty()) return this
+        return copy(
+            meals = (meals.filterNot { it.date in retained } + old.meals.filter { it.date in retained })
+                .sortedBy { it.date },
+            savedDays = savedDays + retained.associateWith(old::dayStamp),
+            uncertainDays = uncertainDays + old.uncertainDays.intersect(retained)
+        )
     }
 }
 
@@ -84,21 +109,23 @@ fun parseWeek(data: JsonObject, start: LocalDate): Week {
         Meal(date.toString(), line, title, booked, reason, r.money("menuPrice"),
             r.text("dayMessage"), quantity, open)
     }.sortedBy { it.date }
-    return Week(start.toString(), meals, data.money("prepaidSaldo"))
+    // Timestamp only actual reads. A constant JSON default also keeps legacy plans undated.
+    return Week(start.toString(), meals, data.money("prepaidSaldo"), System.currentTimeMillis())
 }
 
 class LoginRequired : IOException()
-class Uncertain : IOException()
+class CredentialsRejected : IOException()
 class PortalError : IOException()
 enum class ChangeStatus(val message: String) {
     CHANGED("Der Tagesplan hat sich geändert. Bitte neu auswählen."),
     VERIFIED("Änderung bestätigt."),
-    UNKNOWN("Änderung nicht bestätigt. Bitte vor weiteren Aktionen im Portal prüfen.")
+    UNKNOWN("Änderung unklar. Nicht wiederholen. Bitte zuerst im meinIBS-Portal prüfen.")
 }
 data class Outcome(val week: Week, val status: ChangeStatus)
 
-class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/skitbs_mobile/v1/") {
-    private val http = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS)
+class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/skitbs_mobile/v1/",
+             builder: OkHttpClient.Builder = OkHttpClient.Builder()) {
+    private val http = builder.callTimeout(15, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build()
     // Stop even protocol-level follow-ups (e.g. 503 with Retry-After: 0).
     private val write = http.newBuilder().addNetworkInterceptor { chain ->
@@ -121,12 +148,15 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
         .header("Authorization", "Bearer " + (token ?: throw LoginRequired())).build()
 
     private fun payload(req: Request, login: Boolean = false): JsonObject = http.newCall(req).execute().use {
-        if (it.code == 401 || (login && it.code in listOf(400, 403, 422))) throw LoginRequired()
-        if (it.code == 403) throw PortalError()
+        if (it.code == 401) {
+            if (login) throw CredentialsRejected()
+            token = null
+            throw LoginRequired()
+        }
+        if (it.code in listOf(400, 403, 422)) throw PortalError()
         if (it.code != 200) throw IOException()
         val obj = Json.parseToJsonElement(it.body!!.string()).jsonObject
         if (obj["error"]?.toString() !in listOf(null, "null", "false", "0", "\"\"")) {
-            if (login) throw LoginRequired()
             throw PortalError()
         }
         obj
@@ -135,8 +165,8 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
         logout()
         val form = FormBody.Builder().add("login", user).add("pwd", password).build()
         val data = payload(Request.Builder().url(base + "auth").post(form).build(), login = true)
-        val value = data["token"]?.jsonPrimitive
-        if (value == null || !value.isString || value.content.isBlank()) throw LoginRequired()
+        val value = data["token"] as? JsonPrimitive
+        if (value == null || !value.isString || value.content.isBlank()) throw PortalError()
         token = value.content
         guestFirstName = (data["tgFirstname"] as? JsonPrimitive)?.takeIf { it.isString }
             ?.content?.trim()?.takeIf { it.isNotBlank() }
@@ -146,9 +176,10 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
     fun change(shown: Week, target: Meal): Outcome {
         val start = LocalDate.parse(shown.start)
         val fresh = read(start)
+        val before = fresh.preserve(shown, keepMissing = fresh.meals.isEmpty())
         val date = target.date
         if (shown.day(date) != fresh.day(date) || fresh.action(target) == null)
-            return Outcome(fresh, ChangeStatus.CHANGED)
+            return Outcome(before, ChangeStatus.CHANGED)
         val operation = if (target.booked) "cancel_order" else "place_order"
         val req = request("$operation/$date/" + target.line)
         try {
@@ -156,13 +187,18 @@ class Portal(private val base: String = "https://meinibs.de/skitbs-rest/rest/ski
         } catch (_: IOException) {
             // A lost response does not imply a failed booking.
         }
-        val after = try { read(start) } catch (_: Exception) { throw Uncertain() }
+        val after = try { read(start) } catch (_: Exception) { null }
+        if (after == null || after.meals.isEmpty()) {
+            return Outcome(before.copy(uncertainDays = before.uncertainDays + date), ChangeStatus.UNKNOWN)
+        }
         val rows = after.day(date)
         val verified = rows.size == fresh.day(date).size && fresh.day(date).zip(rows).all { (old, new) ->
             val selected = !target.booked && old.line == target.line
             if (old.line != target.line && !old.booked) old.copy(price = new.price) == new
             else old.copy(booked = selected, quantity = if (selected) 1 else 0, price = new.price) == new
         }
-        return Outcome(after, if (verified) ChangeStatus.VERIFIED else ChangeStatus.UNKNOWN)
+        if (verified) return Outcome(after.preserve(before), ChangeStatus.VERIFIED)
+        val unresolved = after.copy(uncertainDays = setOf(date))
+        return Outcome(unresolved.preserve(before), ChangeStatus.UNKNOWN)
     }
 }

@@ -34,7 +34,8 @@ class VaultTest {
         store.save("first", "synthetic")
         val prefs = context.getSharedPreferences("tamper-only", 0)
         prefs.edit().putString(accountId("second"), prefs.getString(accountId("first"), null)).commit()
-        assertNull(store.password("second"))
+        assertTrue(runCatching { store.password("second") }.exceptionOrNull() is VaultUnavailable)
+        assertTrue(store.contains("second"))
         store.clear()
     }
 }

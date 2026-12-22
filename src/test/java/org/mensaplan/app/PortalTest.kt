@@ -1,6 +1,7 @@
 package org.mensaplan.app
 
 import java.time.LocalDate
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
 import okhttp3.mockwebserver.*
 import org.junit.Assert.*
@@ -81,6 +82,63 @@ class PortalTest {
 
     @Test fun order() = change(0, 1)
     @Test fun cancel() = change(1, 0)
+
+    @Test fun confirmedCancellationDoesNotEraseTuesdayOrRefreshItsAge() = server { mock, client ->
+        val tuesday = start.plusDays(1)
+        val other = plan(1).meals.first().copy(date = tuesday.toString(), title = "Reis")
+        val shown = plan(1).copy(meals = plan(1).meals + other, stamp = 100L)
+        mock.enqueue(MockResponse().setBody(body(1)))
+        mock.enqueue(MockResponse())
+        mock.enqueue(MockResponse().setBody(body(0)))
+        val result = client.change(shown, shown.meals.first())
+        assertEquals(ChangeStatus.VERIFIED, result.status)
+        assertFalse(result.week.day(start.toString()).any { it.booked })
+        assertEquals(listOf(other), result.week.day(other.date))
+        val day = widgetDay(result.week, tuesday, 100L + 48 * 3600000L) { "" }
+        assertTrue(day.booked)
+        assertTrue(day.stale)
+        assertEquals(4, mock.requestCount)
+    }
+
+    @Test fun partialReadKeepsAnOmittedBookedLineUntilThePortalReportsIt() {
+        val previous = plan(1)
+        val partial = plan(0).copy(meals = listOf(plan(0).meals.last()))
+        val saved = partial.preserve(previous)
+        assertEquals(previous.meals, saved.meals)
+        assertFalse(plan(0).preserve(saved).meals.any { it.booked })
+    }
+
+    @Test fun emptyRecheckLeavesTheChangeUnresolvedEvenAfterReopening() = server { mock, client ->
+        mock.enqueue(MockResponse().setBody(body(1)))
+        mock.enqueue(MockResponse())
+        mock.enqueue(MockResponse().setBody("""{"orderPlaceholder":[]}"""))
+        val shown = plan(1)
+        val result = client.change(shown, shown.meals.first())
+        assertEquals(ChangeStatus.UNKNOWN, result.status)
+        val saved = Json.decodeFromString<Week>(Json.encodeToString(result.week))
+        assertEquals(shown.meals, saved.meals)
+        assertEquals("Status unklar", widgetDay(saved, start, saved.stamp) { "" }.status)
+        val partial = plan(0).copy(meals = plan(0).meals.take(1)).preserve(saved)
+        assertFalse(partial.complete)
+        assertTrue(start.toString() in partial.uncertainDays)
+        val complete = plan(0).preserve(partial)
+        assertTrue(complete.complete)
+        assertFalse(complete.meals.any { it.booked })
+        assertEquals(4, mock.requestCount)
+    }
+
+    @Test fun unresolvedOrderStillRecordsOtherReportedBookings() = server { mock, client ->
+        val tuesday = start.plusDays(1)
+        mock.enqueue(MockResponse().setBody(body(0)))
+        mock.enqueue(MockResponse())
+        mock.enqueue(MockResponse().setBody(body(1).replace(start.toString(), tuesday.toString())))
+        val shown = plan(0)
+        val result = client.change(shown, shown.meals.first())
+        assertEquals(ChangeStatus.UNKNOWN, result.status)
+        assertEquals("Status unklar", widgetDay(result.week, start, 0) { "" }.status)
+        assertTrue(widgetDay(result.week, tuesday, 0) { "" }.booked)
+        assertEquals(4, mock.requestCount)
+    }
     @Test fun switchDirectly() = change(2, 1)
     @Test fun disconnect() = change(0, 1, MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
     @Test fun noRedirect() = change(0, 1, MockResponse().setResponseCode(302).setHeader("Location", "/again"))
@@ -99,12 +157,14 @@ class PortalTest {
         mock.enqueue(MockResponse().setResponseCode(401))
         client.read(start)
     }
-    @Test(expected = Uncertain::class) fun checkFailed() = server { mock, client ->
+    @Test fun checkFailed() = server { mock, client ->
         mock.enqueue(MockResponse().setBody(body(0)))
         mock.enqueue(MockResponse())
         mock.enqueue(MockResponse().setResponseCode(500))
-        client.change(plan(0), plan(0).meals.first())
-        Unit
+        val result = client.change(plan(0), plan(0).meals.first())
+        assertEquals(ChangeStatus.UNKNOWN, result.status)
+        assertEquals(setOf(start.toString()), result.week.uncertainDays)
+        assertEquals(4, mock.requestCount)
     }
     @Test fun defaultImportCoversTwelveCompleteWeeks() {
         val day = LocalDate.of(2027, 1, 3)

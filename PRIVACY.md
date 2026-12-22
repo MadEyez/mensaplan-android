@@ -12,6 +12,8 @@ Wochenpläne einschließlich Buchungsstatus, Menüangaben, Guthaben und Abrufzei
 
 Sitzungstoken und der vom Portal übermittelte Vorname bleiben im Arbeitsspeicher. Nur wenn du „Angemeldet bleiben“ aktivierst, speichert die App Benutzername und Passwort mit AES-GCM verschlüsselt. Der Schlüssel liegt im Android Keystore. So kann die App die Sitzung beim Laden von Daten erneuern. Bestellaktionen werden nicht automatisch wiederholt. App-Daten sind von Android-Backups ausgeschlossen.
 
+Bei vorübergehenden Störungen bleiben die gespeicherten Zugangsdaten erhalten. Lehnt meinIBS die gespeicherten Zugangsdaten bei der Anmeldung ausdrücklich ab, entfernt die App sie für dieses Konto. Bei unvollständigen Antworten speichert die App im Wochenplan auch den bisherigen Abrufzeitpunkt übernommener Tage und kennzeichnet ungeklärte Änderungen.
+
 Für die Kontoauswahl der Widgets speichert die App lokale Kontokennungen als Hash und die Zuordnung zum jeweiligen Widget. Beim Entfernen eines Widgets wird seine Zuordnung gelöscht. Wer den Startbildschirm sieht, kann den Anzeigenamen, Gerichte, Symbole und den Bestellstatus lesen. Die App übergibt die Anzeige an den Android-Launcher. Das Widget selbst stellt keine Verbindung zu meinIBS her. Es zeigt keine Preise, Guthaben oder freien Portalhinweise. Im Schülermodus bleiben andere Konten ausgeblendet.
 
 Die Designauswahl und der Status der Anleitung werden lokal und unabhängig vom Konto gespeichert.

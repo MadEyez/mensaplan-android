@@ -2,6 +2,10 @@ package org.mensaplan.app
 
 import android.app.Application
 import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.*
 import kotlinx.serialization.encodeToString
@@ -23,6 +27,49 @@ class WidgetAccountTest {
         while (model.busy && SystemClock.elapsedRealtime() < timeout) SystemClock.sleep(20)
         check(!model.busy)
         return model
+    }
+
+    @Test fun bothWidgetSizesRenderUnknownAndRetainedOrdersAcrossThemes() {
+        val date = monday(today())
+        val next = date.plusDays(1)
+        val meal = Meal(date.toString(), "1", "Reis", true, price = "5 €")
+        val plan = Week(monday(date).toString(), listOf(meal, meal.copy(date = next.toString())),
+            savedDays = mapOf(next.toString() to 100L), uncertainDays = setOf(date.toString()))
+        val previous = settings.getString("appearance", null)
+        try {
+            for (appearance in listOf(Appearance.DARK, Appearance.LIGHT)) {
+                settings.edit().putString("appearance", appearance.name).commit()
+                runBlocking(Dispatchers.Main) {
+                    fun exact(dp: Int) = View.MeasureSpec.makeMeasureSpec(
+                        (dp * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY)
+                    for (count in 1..2) for (width in listOf(110, 140)) for (height in listOf(58, 85, 150, 220)) {
+                        val days = listOf(date, next).take(count).associateWith {
+                            widgetDay(plan, it, 100 + planMaxAge) { "" }
+                        }
+                        val view = app.widgetLayout(201, "Test", days, height).apply(app, FrameLayout(app))
+                        view.measure(exact(width * count), exact(height))
+                        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                        val cells = view.findViewById<ViewGroup>(R.id.widget_days)
+                        fun verify(index: Int, time: String, status: String) {
+                            val day = cells.getChildAt(index * 2)
+                            val label = day.findViewById<TextView>(R.id.widget_date)
+                            val order = day.findViewById<TextView>(R.id.widget_status)
+                            assertTrue(label.text.endsWith(time))
+                            assertEquals("$count × $height · $time", 0,
+                                label.layout.getEllipsisCount(label.lineCount - 1))
+                            assertEquals(label.text.length, label.layout.getLineEnd(label.lineCount - 1))
+                            assertEquals(status, order.text.toString())
+                            assertEquals("$count × $height · $status", 0, order.layout.getEllipsisCount(0))
+                            assertTrue(order.height > 0)
+                        }
+                        verify(0, "Stand unbekannt", "Status unklar")
+                        if (count == 2) verify(1, "Veraltet", "Zuletzt gebucht")
+                    }
+                }
+            }
+        } finally {
+            settings.edit().putString("appearance", previous).commit()
+        }
     }
 
     @Test fun widgetSwitchesOfflinePlansButCannotBypassStudentLock() {

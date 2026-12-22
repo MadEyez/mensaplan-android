@@ -31,6 +31,8 @@ Das Widget bevorzugt bestellte Gerichte. Ohne Bestellung erscheint, soweit vorha
 
 Das Widget liest nur gespeicherte Daten. Änderungen in der App aktualisieren die Anzeige. Android kann die Aktualisierung zum Tageswechsel verzögern. Im Schülermodus ist nur das aktive Konto sichtbar. Andere Widgets zeigen dann „Konto nicht aktiv“. Nach dem Abmelden werden die betreffenden Gerichte ausgeblendet.
 
+Nach einem Neustart bleibt das zuletzt aktive Konto ausgewählt. Ohne gespeicherte Anmeldung siehst du dessen Offline-Plan oder die Anmeldung. Auch ein Tipp auf das Widget eines anderen Kontos wechselt im Schülermodus nicht zu diesem Konto.
+
 ## Schülermodus
 
 Wähle im Wochenplan **Konto → Zugriff und Anmeldung → PIN festlegen und Schülermodus aktivieren**. Gib beim ersten Aktivieren fünf Ziffern ein und wiederhole sie. Ein Schloss neben dem Personensymbol zeigt den aktiven Modus an. Zum Öffnen des Kontomenüs über den Namen oder das Personensymbol brauchst du die PIN. Im geöffneten Kontomenü kannst du den Schülermodus ohne zweite PIN-Eingabe deaktivieren. Solange der Schülermodus aktiv ist, sperrt sich das Kontomenü wieder, sobald du es schließt oder die App verlässt. Das gilt auch beim Wechsel zu einer anderen App. Der Modus gilt für alle Konten auf diesem Gerät und bleibt nach einem Neustart aktiv.
@@ -64,10 +66,11 @@ Die Sperre gilt nur in dieser App. Es gibt keine PIN-Wiederherstellung. Das Lös
 - **Verfügbarkeit.** Der Plan zeigt buchbare Gerichte sowie bestellte und gelieferte Gerichte. Fehlt bei einer Bestellung der Name des Gerichts, steht dort „Essen gebucht“ oder „Essen geliefert“. An Tagen ohne Angebot siehst du „Kein Essen buchbar“. Mit „Nur gebucht“ steht an Tagen ohne Bestellung „Keine Bestellung“.
 - **Gerichte erkennen.** Tippe auf das Herz am Bild für Lieblingsgericht, „Mag ich nicht“ oder neutral. Über das Bild kannst du ein Symbol wählen. Die Emojis unten links am Bild zeigen die Menükennzeichen. Tippe darauf, um alle Bedeutungen zu lesen. Eine Zahl mit Pluszeichen steht für weitere Kennzeichen. Menükennzeichen beruhen auf ausdrücklichen Kürzeln im Speiseplan. Sie sind keine vollständige Zutatenliste.
 - **Heute umbuchen.** Schalte „Nur gebucht“ aus. Tippe auf der blauen Karte beim gewünschten Gericht auf **Umbuchen** und prüfe beide Gerichte vor der Bestätigung.
-- **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei einem unklaren Ergebnis zuerst im Portal nachsehen.
+- **Bestellen.** Prüfe vor dem Bestätigen Konto, Datum und Gericht. Bestellungen, Umbuchungen und Stornos sind verbindlich. Die App prüft die Auswahl unmittelbar vorher und liest danach den Tag erneut. Bei „Status unklar“ die Änderung nicht wiederholen. Prüfe zuerst im Portal, ob die Änderung angekommen ist. Der Hinweis bleibt, bis die App den Tag wieder prüfen konnte.
+- **Unvollständige Pläne.** Eine bestätigte Änderung gilt für den betroffenen Tag. Fehlen Angaben zu anderen Buchungen, zeigen Plan und Widgets für diese Tage den letzten bekannten Stand mit „Zuletzt gebucht“. Aktualisiere die Woche, bevor du weitere Änderungen vornimmst.
 - **Konten wechseln.** Tippe auf den Namen unter „Mahlzeit!“ oder auf das Personensymbol oben rechts. Dort kannst du weitere Konten anmelden und eigene Anzeigenamen vergeben. Ein eigener Name hat Vorrang vor dem vom Portal gelieferten Vornamen und der Anmeldekennung.
 - **Archiv nutzen.** Bei der Ersteinrichtung kannst du vergangene Wochen importieren. Vorgeschlagen werden zwölf abgeschlossene Kalenderwochen. Unter „Konto → Archiv“ lässt sich der Import mit demselben Startdatum fortsetzen. Bereits aus dem Portal entfernte Angaben lassen sich nicht rekonstruieren.
-- **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Ab 48 Stunden weist die App auf möglicherweise veraltete Daten hin. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto.
+- **Offline lesen.** Gespeicherte Pläne zeigen ihren Abrufzeitpunkt. Fehlt die Zeitangabe bei älteren Plänen, erscheint „Stand unbekannt“. Ab 48 Stunden warnen Plan und Widgets vor möglicherweise veralteten Daten. Für Aktualisierungen und Änderungen brauchst du eine Verbindung und ein eigenes meinIBS-Konto. Bei einer vorübergehenden Störung bleibt die gespeicherte Anmeldung erhalten. Versuche es später über „Aktualisieren“ erneut.
 
 ## Grenzen
 

@@ -45,16 +45,38 @@ private val demoWeeks = listOf(demo, Week("2026-05-04", listOf(
     Meal("2026-05-08", "1", "Spätzle, mit Pilzsoße «V»", false)
 ))).associateBy { LocalDate.parse(it.start) }
 
-class PlanModel(app: Application) : AndroidViewModel(app) {
+class PlanModel internal constructor(app: Application, private val sessions: Sessions) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, Sessions())
+
     private val context = app
-    private val sessions = Sessions()
     private val vault = LoginVault(app)
-    val remembered get() = vault.contains(user)
+    val remembered get() = account?.let(vault::containsId) == true
     fun forget() {
-        vault.remove(user)
+        account?.let(vault::removeId)
+        if (user.isEmpty()) online = false
         notice = "Automatische Anmeldung für dieses Konto deaktiviert."
     }
-    private fun read(start: LocalDate) = sessions.read(user, start) { vault.password(user) }
+    private suspend fun read(start: LocalDate): Week {
+        // A locked Keystore may have prevented restoration at startup.
+        if (user.isEmpty()) {
+            val id = requireNotNull(account)
+            val name = withContext(Dispatchers.IO) { vault.username(id) }
+            sessions.restore(name)
+            user = name
+        }
+        val name = user
+        return try {
+            withContext(Dispatchers.IO) { sessions.read(name, start) { vault.password(name) } }
+        } catch (rejected: CredentialsRejected) {
+            // Only a rejected automatic login invalidates this saved password.
+            vault.remove(name)
+            sessions.remove(name)
+            context.removeWidgetAccount(accountId(name), false)
+            online = false
+            live = false
+            throw rejected
+        }
+    }
     var user by mutableStateOf("")
         private set
     val users get() = sessions.users
@@ -103,7 +125,9 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun verifyExistingPin(pin: String): String? {
         val (next, error) = withContext(Dispatchers.IO) {
-            attempts.verify(pin, System.currentTimeMillis()) { pins.password("student") }
+            attempts.verify(pin, System.currentTimeMillis()) {
+                try { pins.password("student") } catch (_: VaultUnavailable) { null }
+            }
         }
         if (next != attempts) {
             attempts = next
@@ -227,7 +251,13 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
                 context.registerWidgetAccount(accountId(it))
             }
             val last = names.find { accountId(it) == account }
-            if (last != null || names.isNotEmpty()) activate(last ?: names.first())
+            if (last != null) activate(last)
+            else if (remembered) {
+                // Allow a retry for this account, never fall back to another login.
+                online = true
+                loginScreen = false
+                throw VaultUnavailable()
+            }
         }
     }
 
@@ -237,10 +267,9 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     fun dates() = if (sample) demoWeeks.keys.sorted() else store().all.keys.filter { it.startsWith("week:") }
         .map { LocalDate.parse(it.substringAfter(':')) }.sorted()
     private fun save(value: Week): Week {
-        val result = value.preserve(cached(LocalDate.parse(value.start)))
-        store().edit { putString("week:" + value.start, Json.encodeToString(result)) }
+        store().edit { putString("week:" + value.start, Json.encodeToString(value)) }
         revision++
-        return result
+        return value
     }
     fun preference(key: String): String {
         revision
@@ -260,20 +289,19 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try { block() }
             catch (e: CancellationException) { throw e }
-            catch (_: LoginRequired) {
-                if (loginScreen) {
-                    notice = "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen."
-                    return@launch
+            catch (_: CredentialsRejected) {
+                notice = "Anmeldung abgelehnt. Bitte Zugangsdaten prüfen."
+            } catch (_: LoginRequired) {
+                live = false
+                if (!remembered) {
+                    sessions.remove(user)
+                    online = false
                 }
-                vault.remove(user)
-                sessions.remove(user)
-                context.removeWidgetAccount(account, false)
-                online = false
+                notice = if (remembered) "Sitzung abgelaufen. Bitte aktualisieren."
+                    else "Sitzung abgelaufen. Bitte erneut anmelden."
+            } catch (_: VaultUnavailable) {
                 live = false
-                notice = "Anmeldung fehlgeschlagen oder Sitzung abgelaufen. Bitte erneut anmelden."
-            } catch (_: Uncertain) {
-                live = false
-                notice = "Änderung unklar. Nicht wiederholen. Bitte zuerst im meinIBS-Portal prüfen."
+                notice = "Gespeicherte Anmeldung nicht verfügbar. Bitte später aktualisieren."
             } catch (_: PortalError) {
                 notice = "meinIBS konnte die Anfrage nicht ausführen. Bitte im Portal prüfen."
             } catch (_: IOException) {
@@ -301,8 +329,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
                 runCatching { vault.save(name, password) }.isSuccess
             }
             if (!stored) {
-                vault.remove(name)
-                notice = "Sichere Speicherung fehlgeschlagen. Anmeldung gilt nur für diese Sitzung."
+                notice = "Anmeldung konnte nicht sicher gespeichert werden."
             }
         } else vault.remove(name)
         sessions.register(name, client)
@@ -312,6 +339,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
     suspend fun openWidget(id: Int) {
         snapshotFlow { busy }.first { !it }
         val target = context.widgetAccount(id) ?: return
+        if (student && target != account) return
         val name = users.firstOrNull { accountId(it) == target }
         val start = monday(today())
         if (sample) exitDemo()
@@ -320,7 +348,6 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (target != account) {
-            if (student) return
             online = false
             live = false
             user = ""
@@ -392,7 +419,7 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
             vault.clear()
             sessions.clear()
         } else {
-            if (!sample && user.isNotEmpty()) vault.remove(user)
+            if (!sample) account?.let(vault::removeId)
             sessions.remove(user)
         }
         user = ""
@@ -415,9 +442,9 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
             if (local == null) notice = "Diese Woche ist noch nicht gespeichert."
             return
         }
-        val value = withContext(Dispatchers.IO) { read(start) }
-        week = if (value.meals.isEmpty() && local != null) local else save(value)
-        live = week === value
+        val value = read(start)
+        week = if (value.meals.isEmpty() && local != null) local else save(value.preserve(local))
+        live = value.meals.isNotEmpty() && week?.complete == true
         if (!live) notice = "Gespeicherte Daten – aktuelle Angaben fehlen."
     }
     fun load(start: LocalDate) = runTask { fetch(start) }
@@ -437,12 +464,11 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         val added = importArchive(date, current,
             stopped = { stop },
             completed = { preference("done:$it") == date.toString() },
-            read = { withContext(Dispatchers.IO) { read(it) } },
+            read = { read(it) },
             progress = { done, total -> progress = "Archiv · $done von $total Wochen" },
             persist = { start, data ->
                 if (data.meals.isNotEmpty()) {
-                    val missing = cached(start)?.meals.orEmpty().filter { data.day(it.date).isEmpty() }
-                    save(data.copy(meals = (data.meals + missing).sortedBy { it.date }))
+                    save(data.preserve(cached(start), keepMissing = true))
                 }
                 put("done:$start", date.toString())
                 delay(200)
@@ -458,15 +484,9 @@ class PlanModel(app: Application) : AndroidViewModel(app) {
         if (!live || !online || busy || allowedAction(target) == null) return
         live = false
         runTask {
-            val result = try {
-                withContext(Dispatchers.IO) { portal.change(shown, target) }
-            } catch (expired: LoginRequired) {
-                if (!remembered) throw expired
-                notice = "Sitzung abgelaufen. Bitte aktualisieren und die Änderung erneut prüfen."
-                return@runTask
-            }
+            val result = withContext(Dispatchers.IO) { portal.change(shown, target) }
             week = save(result.week)
-            live = week == result.week && result.status != ChangeStatus.UNKNOWN
+            live = result.week.complete && result.status != ChangeStatus.UNKNOWN
             notice = result.status.message
         }
     }

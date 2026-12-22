@@ -10,7 +10,20 @@ internal fun Week.hiddenOrderDates(visible: Set<DayOfWeek>) = meals.asSequence()
     .filter { it.dayOfWeek !in visible }
     .distinct().sorted().toList()
 
-internal fun Week.isStale(now: Long) = now - stamp >= Duration.ofHours(48).toMillis()
+internal val planMaxAge = Duration.ofHours(48).toMillis()
+internal val Week.oldestStamp get() = (savedDays.values + stamp).filter { it > 0 }.minOrNull() ?: 0L
+
+internal fun Week.isStale(now: Long, date: String? = null): Boolean {
+    val time = if (date == null) oldestStamp else dayStamp(date)
+    return time > 0 && now - time >= planMaxAge
+}
+
+internal fun Week.orderStatus(meal: Meal) = when {
+    meal.date in uncertainDays -> "Status unklar"
+    meal.delivered -> "✓ Geliefert"
+    meal.date in savedDays -> "Zuletzt gebucht"
+    else -> "✓ Gebucht"
+}
 
 // One counter for activation, account access and PIN changes across all accounts.
 internal data class PinAttempts(val failures: Int = 0, val until: Long = 0) {

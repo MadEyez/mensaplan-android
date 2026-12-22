@@ -19,6 +19,27 @@ class PlanWidgetTest {
         assertTrue(widgetAccounts(null, true, known).isEmpty())
     }
 
+    @Test fun widgetsWarnAtExactly48Hours() {
+        val limit = week.stamp + 48 * 3600000L
+        assertFalse(widgetDay(week, date, limit - 1) { "" }.stale)
+        assertTrue(widgetDay(week, date, limit) { "" }.stale)
+    }
+
+    @Test fun aRetainedBookingKeepsItsOwnWarningAcrossMultipleReads() {
+        val limit = week.stamp + 48 * 3600000L
+        val next = date.plusDays(1)
+        val incoming = week.copy(stamp = limit, meals = listOf(meal.copy(date = next.toString())))
+        val partial = incoming.preserve(incoming.preserve(week))
+        assertTrue(partial.isStale(limit))
+        assertEquals(week.stamp, partial.dayStamp(date.toString()))
+        assertEquals("Zuletzt gebucht", widgetDay(partial, date, limit) { "" }.status)
+        assertTrue(widgetDay(partial, date, limit) { "" }.stale)
+        assertFalse(widgetDay(partial, next, limit) { "" }.stale)
+        val legacy = incoming.preserve(week.copy(stamp = 0))
+        assertTrue(widgetDay(legacy, date, limit) { "" }.unknownTime)
+        assertFalse(widgetDay(legacy, next, limit) { "" }.unknownTime)
+    }
+
     @Test fun bookedMealWinsAndIconsBelongToTheSelectedAccount() {
         val first = widgetDay(week, date, 200) { if (it == booked.key) "🍚" else "" }
         val second = widgetDay(week, date, 200) { "🥣" }

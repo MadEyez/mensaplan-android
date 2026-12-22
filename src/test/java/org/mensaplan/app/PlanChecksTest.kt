@@ -2,6 +2,8 @@ package org.mensaplan.app
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -51,6 +53,27 @@ class PlanChecksTest {
         assertFalse(plan.isStale(limit - 1))
         assertTrue(plan.isStale(limit))
         assertFalse(plan.copy(stamp = limit).isStale(limit))
+    }
+
+    @Test fun immediateSaveAndRepeatedOpeningKeepTheOriginalFetchTime() {
+        val start = LocalDate.of(2026, 12, 14)
+        val payload = Json.parseToJsonElement("""{"orderPlaceholder":[]}""").jsonObject
+        repeat(20) {
+            val fetched = parseWeek(payload, start)
+            val json = Json.encodeToString(fetched)
+            assertTrue(fetched.stamp > 0)
+            assertTrue("stamp" in Json.parseToJsonElement(json).jsonObject)
+            assertEquals(fetched.stamp, Json.decodeFromString<Week>(json).stamp)
+        }
+    }
+
+    @Test fun legacyPlansHaveNoKnownFetchTime() {
+        val legacy = """{"start":"2026-12-14","meals":[]}"""
+        val week = Json.decodeFromString<Week>(legacy)
+        assertEquals(0L, week.stamp)
+        assertTrue("stamp" in Json.parseToJsonElement(Json.encodeToString(week)).jsonObject)
+        assertEquals(week, Json.decodeFromString<Week>(Json.encodeToString(week)))
+        assertFalse(week.isStale(System.currentTimeMillis()))
     }
 
     @Test fun changeOnlyAllowsSwitchingAnExistingOrder() {

@@ -21,12 +21,14 @@ class Sessions(private val create: () -> Portal = { Portal() }) {
     // Only read operations may renew a session. Never replay a change.
     fun read(user: String, start: java.time.LocalDate, password: () -> String?): Week {
         val client = client(user)
-        return try {
-            client.read(start)
+        try {
+            return client.read(start)
         } catch (_: LoginRequired) {
-            client.login(user, password() ?: throw LoginRequired())
-            client.read(start)
+            val saved = password() ?: throw LoginRequired()
+            client.login(user, saved)
         }
+        // A second expiry must surface to the caller, even with a saved password.
+        return client.read(start)
     }
 
     fun register(user: String, client: Portal) {

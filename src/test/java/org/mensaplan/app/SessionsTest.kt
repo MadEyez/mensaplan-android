@@ -6,6 +6,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SessionsTest {
+    @Test fun technicalAuthErrorsDoNotRejectSavedCredentials() {
+        MockWebServer().use { mock ->
+            val sessions = Sessions { Portal(mock.url("/").toString()) }
+            sessions.restore("Anna")
+            val failures = listOf(MockResponse().setBody("{}"), MockResponse().setBody("""{"token":" "}"""),
+                MockResponse().setBody("""{"error":true}"""), MockResponse().setResponseCode(400),
+                MockResponse().setResponseCode(403), MockResponse().setResponseCode(422))
+            for (failure in failures) {
+                mock.enqueue(failure)
+                assertThrows(PortalError::class.java) {
+                    sessions.read("Anna", monday(today())) { "test" }
+                }
+            }
+            mock.enqueue(MockResponse().setBody("""{"token":"new"}"""))
+            mock.enqueue(MockResponse().setBody("""{"orderPlaceholder":[]}"""))
+            sessions.read("Anna", monday(today())) { "test" }
+            assertEquals(failures.size + 2, mock.requestCount)
+        }
+    }
+
     @Test fun guestNamesAreScopedToTheAuthenticatedAccount() {
         MockWebServer().use { mock ->
             val sessions = Sessions { Portal(mock.url("/").toString()) }
@@ -45,7 +65,7 @@ class SessionsTest {
             assertEquals("GET", mock.takeRequest().method)
             mock.enqueue(MockResponse().setResponseCode(401))
             mock.enqueue(MockResponse().setResponseCode(401))
-            assertThrows(LoginRequired::class.java) { sessions.read("Anna", monday(today())) { "test" } }
+            assertThrows(CredentialsRejected::class.java) { sessions.read("Anna", monday(today())) { "test" } }
             assertEquals(7, mock.requestCount)
         }
     }
@@ -61,7 +81,7 @@ class SessionsTest {
             assertNotEquals(accountId("Anna"), accountId("Ben"))
             assertEquals(accountId("Anna"), accountId(" Anna "))
             mock.enqueue(MockResponse().setResponseCode(401))
-            assertThrows(LoginRequired::class.java) { sessions.authenticate("Ben", "wrong") }
+            assertThrows(CredentialsRejected::class.java) { sessions.authenticate("Ben", "wrong") }
             mock.takeRequest()
             for (name in listOf("Ben", "Anna", "Ben")) {
                 mock.enqueue(MockResponse().setBody("""{"orderPlaceholder":[]}"""))

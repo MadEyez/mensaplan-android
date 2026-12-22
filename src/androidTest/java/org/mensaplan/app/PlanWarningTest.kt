@@ -8,7 +8,11 @@ import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class PlanWarningTest {
-    @Test fun offlineStudentSeesBothWarningsWithoutPrices() {
+    @Test fun offlineStudentSeesBothWarningsWithoutPrices() = checkWarnings(legacy = false)
+
+    @Test fun legacyPlanShowsUnknownTimeInsteadOfAnInventedDate() = checkWarnings(legacy = true)
+
+    private fun checkWarnings(legacy: Boolean) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val settings = context.getSharedPreferences("settings", 0)
@@ -23,7 +27,9 @@ class PlanWarningTest {
         }
         val week = Week(start.toString(), meals, "10,00 €", System.currentTimeMillis() - 49 * 3600000L)
         try {
-            plan.edit().putString("week:$start", Json.encodeToString(week)).putString("weekdays", "1").commit()
+            val json = if (legacy) """{"start":"$start","meals":${Json.encodeToString(meals)}}"""
+                else Json.encodeToString(week)
+            plan.edit().putString("week:$start", json).putString("weekdays", "1").commit()
             settings.edit().putString("last", account).putBoolean("student", true).commit()
             ActivityScenario.launch(MainActivity::class.java).use {
                 val deadline = SystemClock.elapsedRealtime() + 10000
@@ -39,7 +45,9 @@ class PlanWarningTest {
                             for (i in 0 until node.childCount) node.getChild(i)?.let(nodes::add)
                         }
                         fun shown(text: String) = labels.any { text in it }
-                        if (shown("48 Stunden") && shown("Filter ändern") && shown("Testessen")) {
+                        val expected = if (legacy) "Stand unbekannt" else "48 Stunden"
+                        if (shown(expected) && shown("Filter ändern") && shown("Testessen")) {
+                            if (legacy) check(!shown("48 Stunden") && !shown("Gespeichert "))
                             check(!shown("€"))
                             return
                         }

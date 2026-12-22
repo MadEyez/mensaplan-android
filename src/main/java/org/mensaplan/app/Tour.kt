@@ -30,7 +30,7 @@ internal enum class Tip(val title: String, val body: String) {
     Filter("Plan filtern", "Mit „Nur gebucht“ blendest du andere Gerichte aus. Unter „Wochentage“ wählst du die Tage für dieses Konto. Ein Hinweis nennt ausgeblendete Tage mit Bestellungen. Tippe darauf, um den Filter zu ändern."),
     Icon("Gerichtssymbol", "Tippe auf das Bild, um es zu ändern. Die Emojis unten links zeigen die Menükennzeichen. Tippe darauf, um alle Bedeutungen zu lesen."),
     Heart("Gerichte bewerten", "Tippe auf das Herz am Bild, um zwischen Lieblingsgericht, „Mag ich nicht“ und neutral zu wechseln."),
-    Order("Bestellen, umbuchen und stornieren", "Tippe beim gewünschten Gericht auf „Umbuchen“. Schalte dafür „Nur gebucht“ aus. Prüfe Konto, Datum und Gericht im Dialog. Erst nach deiner Bestätigung wird die Änderung gesendet.")
+    Order("Bestellen, umbuchen und stornieren", "Schalte „Nur gebucht“ aus und tippe beim gewünschten Gericht auf „Umbuchen“. Prüfe Konto, Datum und Gericht vor dem Bestätigen. Bei „Status unklar“ die Änderung nicht wiederholen. Prüfe zuerst im Portal, ob sie angekommen ist.")
 }
 
 internal class Tour(val step: Int, vm: PlanModel, val move: (Int) -> Unit) {

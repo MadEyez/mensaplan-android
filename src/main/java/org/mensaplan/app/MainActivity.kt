@@ -299,9 +299,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 page?.let {
-                                    val stamp = Instant.ofEpochMilli(it.stamp).atZone(berlin)
-                                        .format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
-                                    Text((if (active && vm.live) "Stand " else "Gespeichert ") + stamp,
+                                    Text(planTime(it.stamp, active && vm.live),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodySmall)
                                 }
@@ -312,6 +310,11 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         }
                     }
                     if (!vm.sample && page != null) PlanAgeWarning(page, vm.online)
+                    if (page != null && page.uncertainDays.isNotEmpty()) {
+                        val datesText = page.uncertainDays.sorted().joinToString { LocalDate.parse(it).label("dd.MM.") }
+                        Text("Bestellstatus am $datesText unklar. Bitte vor weiteren Änderungen im Portal prüfen.",
+                            color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
                     FlowRow(Modifier.tip(tour, Tip.Filter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlanFilter("Nur gebucht", booked) { vm.put("booked", (!booked).toString()) }
                         val filtered = weekdays.size < DayOfWeek.entries.size
@@ -330,6 +333,8 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                 if (days.isEmpty() && page != null && free) item { Text("Keine Menüs sichtbar. Filter oder Woche prüfen.") }
                 itemsIndexed(days.keys.toList(), key = { _, date -> date }) { position, date ->
                     val day = LocalDate.parse(date)
+                    val plan = requireNotNull(page)
+                    val uncertain = date in plan.uncertainDays
                     val rows = days.getValue(date)
                     // Student mode clears ordering flags, so check availability on the original rows.
                     val lines = source?.day(date).orEmpty().filter {
@@ -346,6 +351,13 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                     val style = MaterialTheme.colorScheme
                     val offset = if (highlight && days.firstKey() == currentDay) 1 else 0
                     Column(Modifier.fillMaxWidth().animateItem(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (uncertain && visible.isNotEmpty() && visible.none { it.booked || it.delivered }) {
+                            Text(day.label("EE dd.MM.") + " · Bestellstatus unklar",
+                                color = style.error, fontWeight = FontWeight.Bold)
+                        } else if (date in plan.savedDays) {
+                            Text(day.label("EE dd.MM.") + " · " + planTime(plan.dayStamp(date), false),
+                                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        }
                         if (todayMeals.isNotEmpty()) {
                             val choosingMeal = todayMeals.none { it.booked || it.delivered }
                             Surface(color = Mahlzeit.blue, contentColor = Color.White,
@@ -355,7 +367,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                                         fontSize = 20.sp, fontWeight = FontWeight.Black)
                                     todayMeals.forEachIndexed { index, meal ->
                                         if (index > 0) HorizontalDivider(color = Color.White.copy(alpha = .3f))
-                                        Dish(vm, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
+                                        Dish(vm, plan, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
                                             active, tour, showPrices, index, blueCard = true)
                                     }
                                     messages.forEach { Text(it) }
@@ -382,11 +394,19 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                                             fontSize = 18.sp)
                                     }
                                     if (todayMeals.isEmpty()) messages.forEach { Text(it) }
-                                    if (visible.isEmpty()) Text(if (booked) "Keine Bestellung" else "Kein Essen buchbar")
+                                    if (visible.isEmpty()) Text(when {
+                                        uncertain -> "Bestellstatus unklar"
+                                        booked -> "Keine Bestellung"
+                                        else -> "Kein Essen buchbar"
+                                    })
                                     rest.forEachIndexed { index, meal ->
                                         if (index > 0) HorizontalDivider(color = style.background, thickness = 2.dp)
-                                        if (meal.placeholder) Text(if (meal.delivered) "Essen geliefert" else "Essen gebucht")
-                                        else Dish(vm, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
+                                        if (meal.placeholder) Text(when {
+                                            uncertain -> "Status unklar"
+                                            meal.delivered -> "Essen geliefert"
+                                            else -> "Essen gebucht"
+                                        })
+                                        else Dish(vm, plan, meal, source?.day(date)?.singleOrNull { it.line == meal.line },
                                             active, tour, showPrices, position - offset + index)
                                     }
                                 }
@@ -480,24 +500,35 @@ private fun Import(vm: PlanModel) {
         dismissButton = { TextButton(vm::skip) { Text("Später") } })
 }
 
+private fun planTime(stamp: Long, live: Boolean): String {
+    if (stamp <= 0) return "Stand unbekannt"
+    val formatted = Instant.ofEpochMilli(stamp).atZone(berlin).format(DateTimeFormatter.ofPattern("dd.MM. · HH:mm"))
+    return (if (live) "Stand " else "Gespeichert ") + formatted
+}
+
 @Composable
 private fun PlanAgeWarning(page: Week, online: Boolean) {
-    var stale by remember(page.stamp) { mutableStateOf(page.isStale(System.currentTimeMillis())) }
-    LaunchedEffect(page.stamp) {
+    val oldest = page.oldestStamp
+    if (oldest <= 0) return
+    var stale by remember(oldest) { mutableStateOf(page.isStale(System.currentTimeMillis())) }
+    LaunchedEffect(oldest) {
         while (!stale) {
-            kotlinx.coroutines.delay(60_000)
+            val remaining = oldest + planMaxAge - System.currentTimeMillis()
+            kotlinx.coroutines.delay(remaining.coerceIn(1L, 60_000L))
             stale = page.isStale(System.currentTimeMillis())
         }
     }
     if (stale) Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
         val action = if (online) "Bitte aktualisieren." else "Zum Aktualisieren anmelden."
-        Text("Dieser Plan ist mindestens 48 Stunden alt. $action", Modifier.padding(10.dp),
+        val warning = if (page.savedDays.isEmpty()) "Dieser Plan ist mindestens 48 Stunden alt."
+            else "Teile dieses Plans sind mindestens 48 Stunden alt."
+        Text("$warning $action", Modifier.padding(10.dp),
             style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
-private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, tour: Tour?, showPrices: Boolean,
+private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active: Boolean, tour: Tour?, showPrices: Boolean,
     index: Int, blueCard: Boolean = false) {
     val ordered = meal.booked || meal.delivered
     val featured = blueCard && ordered
@@ -604,12 +635,15 @@ private fun Dish(vm: PlanModel, meal: Meal, original: Meal?, active: Boolean, to
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                 verticalArrangement = Arrangement.Center) {
                 if (ordered) {
-                    val status = if (meal.delivered) "✓ Geliefert" else "✓ Gebucht"
+                    val status = plan.orderStatus(meal)
+                    val uncertain = meal.date in plan.uncertainDays
                     val count = meal.quantity?.takeIf { it > 1 }?.let { " × $it" }.orEmpty()
                     val cost = if (price != null) " · $price" else ""
                     Text(status + count + cost, Modifier.align(Alignment.CenterVertically)
-                        .background(Mahlzeit.booked, RoundedCornerShape(22.dp)).padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 8.dp),
-                        fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge, color = Mahlzeit.onBooked)
+                        .background(if (uncertain) Mahlzeit.orange else Mahlzeit.booked, RoundedCornerShape(22.dp))
+                        .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 8.dp),
+                        fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge,
+                        color = if (uncertain) Mahlzeit.onOrange else Mahlzeit.onBooked)
                 } else if (price != null) {
                     Text(price, Modifier.align(Alignment.CenterVertically),
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)

@@ -13,12 +13,15 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlinx.serialization.json.*
 
+class VaultUnavailable : Exception()
+
 class LoginVault(context: Context, private val alias: String = "persistent-login-v1") {
     private val entries = context.getSharedPreferences(alias, Context.MODE_PRIVATE)
     private fun key(create: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(alias, null) as? SecretKey)?.let { return it }
-        check(create)
+        // A temporarily missing key must not be replaced while entries depend on it.
+        check(create && entries.all.isEmpty())
         val spec = KeyGenParameterSpec.Builder(alias,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -52,16 +55,24 @@ class LoginVault(context: Context, private val alias: String = "persistent-login
             finally { plain.fill(0) }
     }
 
-    fun restore(): List<String> = entries.all.keys.mapNotNull { id ->
-        runCatching { open(id).getValue("user").jsonPrimitive.content }
-            .getOrNull()?.takeIf { accountId(it) == id }
+    private fun record(id: String): JsonObject = try {
+        open(id).also { check(accountId(it.getValue("user").jsonPrimitive.content) == id) }
+    } catch (_: Exception) {
+        throw VaultUnavailable()
     }
-    fun contains(user: String) = entries.contains(accountId(user))
-    fun password(user: String): String? = runCatching {
-        val record = open(accountId(user))
-        check(record.getValue("user").jsonPrimitive.content == user)
-        record.getValue("password").jsonPrimitive.content
-    }.getOrNull()
-    fun remove(user: String) { entries.edit { remove(accountId(user)) } }
+    fun username(id: String) = record(id).getValue("user").jsonPrimitive.content
+    fun restore(): List<String> = entries.all.keys.mapNotNull { id ->
+        try { username(id) } catch (_: VaultUnavailable) { null }
+    }
+    fun containsId(id: String) = entries.contains(id)
+    fun contains(user: String) = containsId(accountId(user))
+    fun password(user: String): String? {
+        if (!contains(user)) return null
+        val record = record(accountId(user))
+        if (record.getValue("user").jsonPrimitive.content != user) throw VaultUnavailable()
+        return record.getValue("password").jsonPrimitive.content
+    }
+    fun removeId(id: String) { entries.edit { remove(id) } }
+    fun remove(user: String) = removeId(accountId(user))
     fun clear() { entries.edit { clear() } }
 }

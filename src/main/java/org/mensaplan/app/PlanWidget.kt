@@ -272,10 +272,14 @@ class WidgetSetup : ComponentActivity() {
                             }
                             Button({
                                 if (key in accounts()) {
-                                    widgets.edit { putString("id:$id", key) }
                                     lifecycleScope.launch {
-                                        withContext(widgetIO) { renderWidget(manager, id) }
-                                        setResult(Activity.RESULT_OK, result)
+                                        val saved = withContext(widgetIO) {
+                                            if (key !in accounts()) return@withContext false
+                                            if (!widgets.commitResult { putString("id:$id", key) }) return@withContext false
+                                            renderWidget(manager, id)
+                                            true
+                                        }
+                                        if (saved) setResult(Activity.RESULT_OK, result)
                                         finish()
                                     }
                                 } else finish()

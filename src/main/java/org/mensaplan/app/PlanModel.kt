@@ -6,7 +6,6 @@ import android.content.SharedPreferences
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.runtime.*
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
@@ -218,16 +217,20 @@ class PlanModel internal constructor(
     } ?: Appearance.SYSTEM)
         private set
 
-    internal fun chooseAppearance(value: Appearance) {
-        if (!allows(StudentPermission.THEME)) return
-        settings.edit { putString("appearance", value.name) }
-        appearance = value
-        context.refreshWidgets()
+    internal fun chooseAppearance(value: Appearance) = runTask {
+        if (!allows(StudentPermission.THEME)) return@runTask
+        if (withContext(Dispatchers.IO) { settings.saveAppearance(value) }) {
+            appearance = value
+        } else {
+            notice = "Erscheinungsbild konnte nicht gespeichert werden."
+        }
     }
 
     private class ActivePlan(val store: PlanStore, index: PlanStore.Index) {
         var dates by mutableStateOf(index.dates)
         val preferences = index.preferences
+        @Volatile var closed = false
+        @Volatile var erased = false
     }
 
     private var plan by mutableStateOf<ActivePlan?>(null)
@@ -311,7 +314,7 @@ class PlanModel internal constructor(
         setup = false
         loginScreen = saved == null
         if (!sample && settings.getString("last", null) != id) {
-            settings.edit { putString("last", id) }
+            withContext(Dispatchers.IO) { settings.commitResult { putString("last", id) } }
             if (student) context.refreshWidgets()
         }
     }
@@ -348,8 +351,9 @@ class PlanModel internal constructor(
         selected.preferences[key] = value
         revision++
         viewModelScope.launch(PlanStore.io) {
+            if (selected.erased) return@launch
             selected.store.put(key, value)
-            if (key == "alias" || key.startsWith("icon:")) context.refreshWidgets()
+            if (!selected.closed && (key == "alias" || key.startsWith("icon:"))) context.refreshWidgets()
         }
     }
 
@@ -476,9 +480,12 @@ class PlanModel internal constructor(
     }
 
     fun logout(erase: Boolean, all: Boolean = false) = runTask {
-        val store = plan?.store ?: return@runTask
+        val currentPlan = plan ?: return@runTask
+        val store = currentPlan.store
         removeLogin(store.id, all)
-        settings.edit { remove("last") }
+        currentPlan.closed = true
+        if (erase) currentPlan.erased = true
+        withContext(Dispatchers.IO) { settings.commitResult { remove("last") } }
         context.removeWidgetAccount(account, all)
         if (all) sessions.clear() else sessions.remove(user)
         user = ""

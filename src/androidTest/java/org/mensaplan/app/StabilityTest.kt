@@ -319,7 +319,7 @@ class StabilityTest {
             model.savePermissions(setOf(StudentPermission.CANCEL)) { success = true }
         }
         awaitIdle(model)
-        assertEquals(1, failed.commits)
+        assertEquals(2, failed.commits)
         assertFalse(success)
         assertTrue("nicht gespeichert" in model.notice)
         assertEquals(rights, model.permissions)
@@ -343,8 +343,22 @@ class StabilityTest {
             assertEquals(model.week, PlanStore(app, a).week(start))
             assertEquals(a, settings.getString("last", null))
         }
-        assertEquals(3, failed.commits)
+        assertEquals(6, failed.commits)
         assertTrue(vault.contains(name))
+    }
+
+    @Test fun failedAppearanceWriteKeepsCurrentTheme() {
+        settings.edit().putString("appearance", Appearance.DARK.name).commit()
+        val failed = FailedWrites(settings)
+        respond(auth)
+        respond(plan())
+        val model = load(failed)
+        instrumentation.runOnMainSync { model.chooseAppearance(Appearance.LIGHT) }
+        awaitIdle(model)
+        assertEquals(2, failed.commits)
+        assertTrue("nicht gespeichert" in model.notice)
+        assertEquals(Appearance.DARK, model.appearance)
+        assertEquals(Appearance.DARK.name, settings.getString("appearance", null))
     }
 
     @Test fun forgettingLoginKeepsTheOfflinePlanAndOtherAccountData() {

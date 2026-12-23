@@ -2,7 +2,6 @@ package org.mensaplan.app
 
 import android.content.SharedPreferences
 import androidx.annotation.WorkerThread
-import androidx.core.content.edit
 
 // The KTX edit helper does not return the result of commit().
 @WorkerThread
@@ -24,7 +23,7 @@ internal fun SharedPreferences.commitChecked(
     restore: SharedPreferences.Editor.() -> Unit
 ): Boolean {
     if (commitResult(change)) return true
-    edit(action = restore)
+    commitResult(restore)
     return false
 }
 
@@ -38,7 +37,13 @@ internal fun SharedPreferences.saveStudentMode(enabled: Boolean): Boolean {
 
 @WorkerThread
 internal fun SharedPreferences.saveRights(value: Set<StudentPermission>): Boolean {
-    val previous = getStringSet("studentPermissions", null)
+    val previous = getStringSet("studentPermissions", null)?.toSet()
     return commitChecked({ putStringSet("studentPermissions", value.map { it.name }.toSet()) },
         { putStringSet("studentPermissions", previous) })
+}
+
+@WorkerThread
+internal fun SharedPreferences.saveAppearance(value: Appearance): Boolean {
+    val previous = getString("appearance", null)
+    return commitChecked({ putString("appearance", value.name) }, { putString("appearance", previous) })
 }

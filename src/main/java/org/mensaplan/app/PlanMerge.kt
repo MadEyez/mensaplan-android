@@ -39,8 +39,10 @@ internal fun verifyChange(before: Week, target: Meal, after: Week?): Outcome {
         return Outcome(before.copy(uncertainDays = before.uncertainDays + date), ChangeStatus.UNKNOWN)
     }
     val rows = after.day(date)
+    val byLine = rows.associateBy { it.line }
     val previous = before.day(date)
-    val verified = previous.size == rows.size && previous.zip(rows).all { (old, new) ->
+    val verified = previous.size == rows.size && byLine.size == rows.size && previous.all { old ->
+        val new = byLine[old.line] ?: return@all false
         val selected = !target.booked && old.line == target.line
         if (old.line != target.line && !old.booked) old.copy(price = new.price) == new
         else old.copy(booked = selected, quantity = if (selected) 1 else 0, price = new.price) == new

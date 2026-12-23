@@ -88,9 +88,9 @@ class LoginVault internal constructor(private val entries: SharedPreferences, pr
     fun remove(user: String) = removeId(accountId(user))
     @WorkerThread
     fun clear(): Boolean {
-        val previous = entries.all
+        val previous = entries.all.mapNotNull { (id, value) -> (value as? String)?.let { id to it } }
         return entries.commitChecked({ clear() }, {
-            previous.forEach { (id, value) -> putString(id, value as String) }
+            previous.forEach { (id, value) -> putString(id, value) }
         })
     }
 }

@@ -2,6 +2,8 @@ package org.mensaplan.app
 
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -58,5 +60,39 @@ class PlanMergeTest {
         assertSame(dates, dates.including(start))
         assertEquals(listOf(start, start.plusWeeks(1), start.plusWeeks(2)), dates.including(start.plusWeeks(1)))
         assertEquals(start.minusWeeks(1), dates.including(start.minusWeeks(1)).first())
+    }
+
+    @Test fun verifyChangeMatchesLinesRegardlessOfOrder() {
+        val second = monday.copy(line = "2", title = "Salat", booked = false, quantity = 0)
+        val before = Week(monday.date, listOf(monday, second), stamp = 10)
+        val rebooked = Week(monday.date, listOf(
+            second.copy(booked = true, quantity = 1),
+            monday.copy(booked = false, quantity = 0)
+        ), stamp = 20)
+        val outcome = verifyChange(before, second, rebooked)
+        assertEquals(ChangeStatus.VERIFIED, outcome.status)
+        assertTrue(outcome.week.complete)
+
+        val duplicateLine = Week(monday.date, listOf(
+            second.copy(booked = true, quantity = 1),
+            second.copy(booked = true, quantity = 1)
+        ), stamp = 20)
+        assertEquals(ChangeStatus.UNKNOWN, verifyChange(before, second, duplicateLine).status)
+    }
+
+    @Test fun weekStampRoundtripPreservesDefaultAndExplicitValues() {
+        val undated = Week(monday.date, listOf(monday))
+        val encoded = Json.encodeToString(undated)
+        assertTrue(encoded.contains("\"stamp\":0"))
+        val decoded = Json.decodeFromString<Week>(encoded)
+        assertEquals(0L, decoded.stamp)
+        assertEquals(0L, decoded.dayStamp(monday.date))
+
+        val legacy = Json.decodeFromString<Week>("""{"start":"${monday.date}","meals":[]}""")
+        assertEquals(0L, legacy.stamp)
+        assertEquals(0L, legacy.dayStamp(monday.date))
+
+        val dated = Week(monday.date, listOf(monday), stamp = 123456L)
+        assertEquals(123456L, Json.decodeFromString<Week>(Json.encodeToString(dated)).stamp)
     }
 }

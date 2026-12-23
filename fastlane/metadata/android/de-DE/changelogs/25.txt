@@ -1,0 +1,4 @@
+• Bestellprüfungen erkennen Änderungen auch dann zuverlässig, wenn meinIBS Menülinien in anderer Reihenfolge liefert.
+• Fehler beim Speichern von Erscheinungsbild, Rechten oder Zugangsdaten werden sofort zurückgesetzt.
+• Beim Abmelden mit Datenlöschung überschreiben verzögerte Speicherungen keine gelöschten Kontodaten oder Widgets.
+• Die Widget-Einrichtung speichert die Kontozuordnung verbindlich vor dem ersten Zeichnen.

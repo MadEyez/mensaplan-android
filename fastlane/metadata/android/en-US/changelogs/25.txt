@@ -1,0 +1,4 @@
+• Order verification now matches menu lines regardless of the order returned by meinIBS.
+• Failed writes for appearance, permissions, or saved credentials roll back synchronously.
+• Signing out with data erasure prevents delayed background preference saves from rewriting erased data or refreshing widgets.
+• Widget setup commits the chosen account before rendering the widget.

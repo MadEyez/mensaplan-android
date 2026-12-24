@@ -1,0 +1,4 @@
+• 48 new unified 3D dish illustrations replace the previous icons and cover common canteen meals including the fallback plate.
+• New pasta plate app and widget icon with a matching monochrome launcher icon.
+• Clearer ratings with a crimson heart and purple thumbs-down, opposite the dietary badges and without backing circles.
+• Compact popup for dietary labels, reorganised icon picker, larger widget artwork, and refined light and dark Material 3 colours.

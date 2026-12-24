@@ -7,7 +7,7 @@ Mensaplan heißt jetzt Mahlzeit. Mit der App siehst du den Speiseplan deiner Ein
 • Im Schülermodus bestimmst du für alle Konten, was dein Kind darf. Erlaube zum Beispiel den Wechsel eines gebuchten Gerichts und sperre Neubestellungen und Stornos. Standardmäßig sind nur Favoriten, Symbole und das Erscheinungsbild freigegeben.
 • Unter „Einstellungen“ kannst du Essenspreise pro Konto einblenden, sofern meinIBS sie liefert. Im Schülermodus gibst du Preise und Guthaben unabhängig voneinander frei. Beide sind anfangs verborgen. Eine fünfstellige PIN schützt das Kontomenü. Nach drei Fehlversuchen beginnt eine Wartezeit. Mit der bisherigen PIN kannst du die PIN ändern. Nach einem App-Wechsel ist das Menü wieder gesperrt.
 • Mehrere Konten mit eigenen Anzeigenamen nutzen und zwischen ihnen wechseln.
-• Lieblingsgerichte markieren und eigene Symbole auswählen.
+• Gerichte bewerten und aus 48 eigenen 3D-Essenssymbolen wählen.
 • Tippe auf die Emojis unten links am Essensbild, um die Menükennzeichen zu lesen. Sie stehen für vegetarische Gerichte, Geflügel, Rind, Schwein oder Fisch, sofern die Einrichtung diese Angaben liefert.
 • Eine Schritt-für-Schritt-Anleitung direkt im Plan öffnen. Das Kreissymbol oben rechts öffnet die Auswahl zwischen Hell, Dunkel und Systemstandard, sofern der Wechsel erlaubt ist.
 • Über das Personensymbol unter „Archiv“ vergangene Wochen importieren und gespeicherte Pläne offline lesen.

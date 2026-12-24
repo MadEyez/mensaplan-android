@@ -197,7 +197,7 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
     val accent = if (dark) 0xff9db4ff.toInt() else 0xff2340d9.toInt()
     val green = if (dark) 0xff85dcb9.toInt() else 0xff086347.toInt()
     val panel = RemoteViews(packageName, R.layout.widget_plan)
-    panel.setImageViewResource(R.id.widget_logo, if (dark) R.drawable.lunch else R.drawable.lunch_light)
+    panel.setImageViewResource(R.id.widget_logo, R.drawable.lunch)
     panel.setInt(R.id.widget_root, "setBackgroundResource", if (dark) R.drawable.widget_dark else R.drawable.widget_light)
     panel.setTextColor(R.id.widget_name, accent)
     panel.setTextViewText(R.id.widget_name, name)
@@ -234,7 +234,11 @@ internal fun Context.widgetLayout(id: Int, name: String, days: Map<LocalDate, Wi
         cell.setViewVisibility(R.id.widget_picture, if (image == null) View.GONE else View.VISIBLE)
         cell.setViewVisibility(R.id.widget_symbol, if (image == null && icon.isNotEmpty()) View.VISIBLE else View.GONE)
         if (image != null) cell.setImageViewBitmap(R.id.widget_picture,
-            dishArtwork(image.first, dp(if (dayLayout == R.layout.widget_day_tall) 108 else 32)))
+            dishArtwork(image.first, dp(when (dayLayout) {
+                R.layout.widget_day_tall -> 108
+                R.layout.widget_day_short -> 38
+                else -> 40
+            })))
         else cell.setTextViewText(R.id.widget_symbol, icon)
         panel.addView(R.id.widget_days, cell)
     }

@@ -189,7 +189,7 @@ class PortalTest {
         assertEquals(delivered.meals, plan(0).preserve(delivered).meals)
         val salad = old.meals.first().copy(title = "Salatteller «V», mit Feta")
         assertEquals("salatteller", salad.key)
-        assertEquals("🥗", salad.automatic)
+        assertEquals("salad", salad.automatic)
         assertEquals("Salatteller,\nmit Feta", salad.display)
         for (prefix in listOf("Topping", "TOPPING:", "Tagestopping heute:", "Tagestopping,", "Tagestopping, heute:", "Tagestopping heute:,")) {
             val meal = salad.copy(title = "Salatteller «V». $prefix Feta, Gurke")

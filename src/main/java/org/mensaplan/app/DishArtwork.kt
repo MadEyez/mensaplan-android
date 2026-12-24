@@ -17,11 +17,11 @@ internal fun Context.dishArtwork(drawable: Int, pixels: Int): Bitmap {
     }
     val result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x99132034.toInt()
-        maskFilter = BlurMaskFilter(size * .044f, BlurMaskFilter.Blur.NORMAL)
+        color = 0xB8132034.toInt()
+        maskFilter = BlurMaskFilter(size * .048f, BlurMaskFilter.Blur.NORMAL)
     }
     Canvas(result).apply {
-        drawBitmap(dish.extractAlpha(), 0f, size * .032f, shadow)
+        drawBitmap(dish.extractAlpha(), 0f, size * .036f, shadow)
         drawBitmap(dish, 0f, 0f, null)
     }
     return result

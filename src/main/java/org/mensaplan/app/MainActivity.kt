@@ -16,6 +16,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,8 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.time.temporal.IsoFields
@@ -106,7 +110,7 @@ class MainActivity : ComponentActivity() {
                         }
                         if (model.notice.isNotEmpty()) Text(model.notice, Modifier.padding(vertical = 8.dp),
                             color = MaterialTheme.colorScheme.primary)
-                        if (model.loginScreen) Login(model, guide, dark) else key(model.account) { Plan(model, guide) }
+                        if (model.loginScreen) Login(model, guide) else key(model.account) { Plan(model, guide) }
                     }
                     if (!model.student && !model.busy && !model.setup) TourOverlay(guide)
                 }
@@ -116,7 +120,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Login(vm: PlanModel, guide: Tour, dark: Boolean) {
+private fun Login(vm: PlanModel, guide: Tour) {
     var privacy by remember { mutableStateOf(false) }
     var user by remember { mutableStateOf("") }
     var keep by remember { mutableStateOf(false) }
@@ -130,7 +134,6 @@ private fun Login(vm: PlanModel, guide: Tour, dark: Boolean) {
             // The adaptive foreground includes transparent space for launcher masks.
             Box(Modifier.size(76.dp).scale(1.45f)) {
                 Image(painterResource(R.drawable.lunch), null, Modifier.fillMaxSize())
-                if (!dark) Image(painterResource(R.drawable.lunch_steam), null, Modifier.fillMaxSize())
             }
             Column {
                 Text("Mahlzeit!", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -351,6 +354,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                     val rest = visible - todayMeals.toSet()
                     val messages = rows.map { it.message }.filter { it.isNotBlank() }.distinct()
                     val style = MaterialTheme.colorScheme
+                    val dark = style.surface == Mahlzeit.dark.surface
                     val offset = if (highlight && days.firstKey() == currentDay) 1 else 0
                     Column(Modifier.fillMaxWidth().animateItem(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (uncertain && visible.isNotEmpty() && visible.none { it.booked || it.delivered }) {
@@ -362,7 +366,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         }
                         if (todayMeals.isNotEmpty()) {
                             val choosingMeal = todayMeals.none { it.booked || it.delivered }
-                            Surface(color = Mahlzeit.blue, contentColor = Color.White,
+                            Surface(color = Mahlzeit.todayCard(dark), contentColor = Color.White,
                                 shape = RoundedCornerShape(48.dp, 48.dp, 48.dp, 16.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (choosingMeal) Text("Heute gibt’s · " + day.label("dd.MM."),
@@ -380,7 +384,7 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                             val note = messages.ifEmpty { listOf(if (vm.sample && date == "2026-05-01")
                                 "Tag der Arbeit · Mensa geschlossen" else "Mensa geschlossen") }
                             Text(day.label("EE, dd.MM.") + " · " + note.joinToString(" · "),
-                                Modifier.fillMaxWidth().background(Mahlzeit.orange, RoundedCornerShape(40.dp))
+                                Modifier.fillMaxWidth().background(Mahlzeit.accentOrange(dark), RoundedCornerShape(40.dp))
                                     .padding(horizontal = 24.dp, vertical = 18.dp),
                                 color = Mahlzeit.onOrange, fontWeight = FontWeight.ExtraBold)
                         } else if (rest.isNotEmpty() || visible.isEmpty()) {
@@ -479,7 +483,9 @@ private fun Plan(vm: PlanModel, guide: Tour) {
                         Row {
                             row.forEach { icon ->
                                 IconButton({ vm.put("icon:" + meal.key, icon); vm.icons = null },
-                                    Modifier.weight(1f)) { DishIcon(icon) }
+                                    Modifier.weight(1f).height(56.dp)) {
+                                    DishIcon(icon, if (icon in illustrations) 48.dp else 40.dp)
+                                }
                             }
                             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -537,43 +543,57 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
     val featured = blueCard && ordered
     val rating = vm.preference("rating:" + meal.key)
     val action = if (active && original != null) vm.allowedAction(original) else null
+    val dark = MaterialTheme.colorScheme.surface == Mahlzeit.dark.surface
     val width = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale
     val compact = width < 340
     val offerBelow = width < 390
     val picture: @Composable () -> Unit = {
-        val size = if (!featured) 64.dp else if (compact) 88.dp else 128.dp
+        val size = if (!featured) (if (compact) 68.dp else 72.dp) else if (compact) 88.dp else 128.dp
+        val shape = if (featured) todayBadge else CircleShape
         Box(Modifier.size(size)
-                .background(if (featured) Mahlzeit.orange else Mahlzeit.dishes[index.mod(Mahlzeit.dishes.size)],
-                    if (featured) todayBadge else CircleShape)
+                .background(if (featured) Mahlzeit.accentOrange(dark) else Mahlzeit.dishColor(index, dark), shape)
                 .tip(tour?.takeIf { it.dish === meal }, Tip.Icon)
-                .clickable(enabled = vm.allows(StudentPermission.ICON), onClickLabel = "Symbol ändern") { vm.icons = meal },
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(bounded = false, radius = size / 2),
+                    enabled = vm.allows(StudentPermission.ICON),
+                    onClickLabel = "Symbol ändern"
+                ) { vm.icons = meal },
                 contentAlignment = Alignment.Center) {
-            DishIcon(vm.preference("icon:" + meal.key).ifEmpty { meal.automatic }, size * .72f)
+            val icon = vm.preference("icon:" + meal.key).ifEmpty { meal.automatic }
+            val scale = if (icon in illustrations) if (featured) .96f else .95f else .72f
+            DishIcon(icon, size * scale)
         }
     }
     val heartButton: @Composable () -> Unit = {
-        Column(Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
+        Box(Modifier.size(48.dp)
             .tip(tour?.takeIf { it.dish === meal }, Tip.Heart)
-            .clickable(enabled = !meal.placeholder && vm.allows(StudentPermission.RATE),
-                role = androidx.compose.ui.semantics.Role.Button) {
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = false, radius = 22.dp),
+                enabled = !meal.placeholder && vm.allows(StudentPermission.RATE),
+                role = androidx.compose.ui.semantics.Role.Button
+            ) {
                 vm.put("rating:" + meal.key, when (rating) { "+" -> "-"; "-" -> ""; else -> "+" })
             }.semantics {
                 contentDescription = when (rating) { "+" -> "Lieblingsgericht"; "-" -> "Mag ich nicht"; else -> "Neutral" }
-            }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            val heart = when (rating) {
-                "+" -> R.drawable.heart_favorite
-                "-" -> R.drawable.heart_broken
-                else -> R.drawable.heart_neutral
-            }
-            AnimatedContent(heart, transitionSpec = {
+            }, contentAlignment = Alignment.Center) {
+            AnimatedContent(rating, transitionSpec = {
                 (scaleIn(tween(170), initialScale = 0.62f) + fadeIn(tween(140))) togetherWith
                     (scaleOut(tween(100), targetScale = 0.8f) + fadeOut(tween(90)))
-            }, label = "Bewertung") { drawable ->
-                val background = if (blueCard) Mahlzeit.blue else MaterialTheme.colorScheme.surface
-                val icon = Modifier.background(background, CircleShape).padding(if (featured) 5.dp else 4.dp)
-                Icon(painterResource(drawable), null, icon.size(if (featured) 26.dp else 22.dp),
-                    tint = if (blueCard) Color.White else if (drawable == R.drawable.heart_neutral)
-                        MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
+            }, label = "Bewertung") { state ->
+                val drawable = when (state) {
+                    "+" -> R.drawable.heart_favorite
+                    "-" -> R.drawable.thumb_down
+                    else -> R.drawable.heart_neutral
+                }
+                    val iconSize = if (featured) 26.dp else 22.dp
+                    Box(Modifier.padding(2.dp), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(drawable), null, Modifier.offset(y = 1.5.dp).size(iconSize),
+                            tint = Color(if (dark || blueCard) 0x55132034 else 0x40132034))
+                        Icon(painterResource(drawable), null, Modifier.size(iconSize),
+                            tint = Mahlzeit.ratingTint(state, dark, blueCard))
+                    }
             }
         }
     }
@@ -587,12 +607,13 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
     }
     val price = meal.price?.takeIf { showPrices && it.isNotBlank() }
     val dishPicture: @Composable () -> Unit = {
-        Box(Modifier.padding(end = if (featured) 0.dp else 8.dp, bottom = if (featured) 0.dp else 6.dp)) {
+        Box(Modifier.padding(top = if (featured) 0.dp else 6.dp, end = if (featured) 0.dp else 10.dp,
+            bottom = if (featured) 0.dp else 4.dp)) {
             picture()
             MenuSymbols(meal, Modifier.align(Alignment.BottomStart).offset(
                 x = if (featured) (-4).dp else (-12).dp, y = if (featured) 0.dp else 4.dp))
-            Box(Modifier.align(Alignment.BottomEnd).offset(x = if (featured) 12.dp else 17.dp,
-                y = if (featured) 10.dp else 17.dp)) {
+            Box(Modifier.align(Alignment.TopEnd).offset(x = if (featured) 15.dp else 23.dp,
+                y = if (featured) (-11).dp else (-15).dp)) {
                 heartButton()
             }
         }
@@ -606,7 +627,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
             }, modifier = Modifier.tip(tour?.takeIf { it.order === meal }, Tip.Order).minimumInteractiveComponentSize(),
                 enabled = !vm.busy, shape = RoundedCornerShape(18.dp),
                 color = if (blueCard) Color.White else MaterialTheme.colorScheme.primary,
-                contentColor = if (blueCard) Mahlzeit.blue else MaterialTheme.colorScheme.onPrimary) {
+                contentColor = if (blueCard) Mahlzeit.todayCard(dark) else MaterialTheme.colorScheme.onPrimary) {
                 Box(Modifier.heightIn(min = 38.dp).padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center) {
                     Text(action.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -643,7 +664,7 @@ private fun Dish(vm: PlanModel, plan: Week, meal: Meal, original: Meal?, active:
                     val count = meal.quantity?.takeIf { it > 1 }?.let { " × $it" }.orEmpty()
                     val cost = if (price != null) " · $price" else ""
                     Text(status + count + cost, Modifier.align(Alignment.CenterVertically)
-                        .background(if (uncertain) Mahlzeit.orange else Mahlzeit.booked, RoundedCornerShape(22.dp))
+                        .background(if (uncertain) Mahlzeit.accentOrange(dark) else Mahlzeit.bookedBg(dark), RoundedCornerShape(22.dp))
                         .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 8.dp),
                         fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge,
                         color = if (uncertain) Mahlzeit.onOrange else Mahlzeit.onBooked)
@@ -678,7 +699,7 @@ private fun DishIcon(icon: String, size: androidx.compose.ui.unit.Dp = 40.dp) {
 private fun shadowedEmoji(radius: androidx.compose.ui.unit.Dp): androidx.compose.ui.text.TextStyle {
     val px = with(LocalDensity.current) { radius.toPx() }
     return LocalTextStyle.current.copy(shadow = androidx.compose.ui.graphics.Shadow(
-        Color(0x99132034), androidx.compose.ui.geometry.Offset(0f, px * .55f), px * 1.3f))
+        Color(0xB8132034), androidx.compose.ui.geometry.Offset(0f, px * .6f), px * 1.35f))
 }
 
 @Composable
@@ -711,25 +732,50 @@ private fun MenuSymbols(meal: Meal, modifier: Modifier) {
     val labels = badges.map { it.substringAfter(' ') }
     var expanded by remember(meal.title) { mutableStateOf(false) }
     Box(modifier) {
-        Column(Modifier.clickable(onClickLabel = "Menükennzeichen anzeigen",
-            role = androidx.compose.ui.semantics.Role.Button) { expanded = true }
+        Column(Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = ripple(bounded = false, radius = 18.dp),
+            onClickLabel = "Menükennzeichen anzeigen",
+            role = androidx.compose.ui.semantics.Role.Button
+        ) { expanded = true }
             .semantics { contentDescription = labels.joinToString() },
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (badges.size > 2) Box(Modifier.size(badgeSize).background(Color.White, CircleShape),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            if (badges.size > 2) Box(Modifier.size(badgeSize)
+                .shadow(2.dp, CircleShape, ambientColor = Color(0xFF132034), spotColor = Color(0xFF132034))
+                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center) {
-                Text("+${badges.size - 2}", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("+${badges.size - 2}", color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
             badges.take(2).asReversed().forEach { label ->
-                Box(Modifier.size(badgeSize).shadow(2.dp, CircleShape).background(Color.White, CircleShape),
-                    contentAlignment = Alignment.Center) {
-                    val size = with(LocalDensity.current) { (badgeSize * .65f).toSp() }
-                    Text(label.substringBefore(' '), fontSize = size, lineHeight = size * 1.18f,
-                        style = shadowedEmoji(1.dp))
+                Box(Modifier.size(badgeSize), contentAlignment = Alignment.Center) {
+                    val size = with(LocalDensity.current) { (badgeSize * .76f).toSp() }
+                    Text(label.substringBefore(' '), fontSize = size, lineHeight = size * 1.15f,
+                        style = shadowedEmoji(1.6.dp))
                 }
             }
         }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            labels.forEach { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        if (expanded) Popup(
+            alignment = Alignment.TopStart,
+            offset = IntOffset(with(LocalDensity.current) { 30.dp.roundToPx() },
+                with(LocalDensity.current) { (-4).dp.roundToPx() }),
+            onDismissRequest = { expanded = false },
+            properties = PopupProperties(focusable = true)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shadowElevation = 4.dp
+            ) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    badges.forEach { entry ->
+                        Text(entry, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
         }
     }
 }
